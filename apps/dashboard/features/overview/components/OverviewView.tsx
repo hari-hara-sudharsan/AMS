@@ -40,6 +40,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pie, PieChart } from 'recharts'
 import { FRONTIER_WARN_PCT, OVERVIEW_WINDOW, SYNC_POLL_INTERVAL_MS, SYNC_POLL_MAX_MS } from '../lib/constants'
 import { pooledMap } from '../lib/pooledMap'
+import { Surface } from '../../../components/ui/Surface'
+import { SegmentedControl, Toolbar } from '../../../components/ui/Toolbar'
 import { KpiCard } from './KpiCard'
 import { OpportunityRow } from './OpportunityRow'
 
@@ -547,44 +549,32 @@ export function OverviewView() {
 
   // ── Render ────────────────────────────────────────────────
   return (
-    <div className="space-y-5 -mx-6 -mt-5 px-6 pt-5 pb-5 min-h-[calc(100vh-3.5rem)] bg-gradient-to-br from-slate-50 via-white to-sky-50/40">
+    <div className="space-y-8">
+      <p className="text-body-md text-graphite-500 max-w-2xl leading-relaxed -mt-2">
+        A calm view of spend, agent activity, and where optimization can help — grounded in your live economics data.
+      </p>
 
-      {/* ── A. Top Bar: project + time-period selector + freshness + sync ─── */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm px-3 py-2 flex items-center gap-2.5">
-        {/* Project selector — shared styled dropdown */}
+      <Toolbar>
         <ProjectSelect value={project} onChange={setProject} projects={projects} className="flex-shrink-0" />
-
-        {/* Time-window segmented control — white active pill in a slate track */}
-        <div className="flex items-center h-8 gap-0.5 bg-slate-100 rounded-lg p-0.5 flex-shrink-0">
-          {(['24h', '7d', '30d', '90d'] as TimeWindow[]).map(wv => (
-            <button
-              key={wv}
-              onClick={() => setTimeWindow(wv)}
-              aria-pressed={timeWindow === wv}
-              className={`px-3 h-7 rounded-md text-xs font-medium transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300/70 ${
-                timeWindow === wv ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              {wv}
-            </button>
-          ))}
-        </div>
-
-        {/* Sync — pinned to the bar's right edge (Figma: bar has Sync only; Live lives in the header) */}
+        <SegmentedControl
+          value={timeWindow}
+          options={['24h', '7d', '30d', '90d'] as const}
+          onChange={setTimeWindow}
+        />
         <button
+          type="button"
           onClick={handleSync}
           disabled={isSyncing || isLoading}
           title="Pull new data from the gateway into Postgres and rebuild the dashboard"
-          className="ml-auto flex items-center h-8 gap-1.5 px-3 rounded-lg text-xs font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 bg-white flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300/70"
+          className="ml-auto flex items-center h-9 gap-1.5 px-3.5 rounded-xl text-xs font-medium border border-graphite-200 text-graphite-700 hover:bg-canvas-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 bg-white flex-shrink-0 ams-focus-ring"
         >
-          <RefreshCw size={12} className={isSyncing ? 'animate-spin' : ''} />
+          <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} aria-hidden />
           {isSyncing ? 'Syncing' : 'Sync'}
         </button>
-      </div>
+      </Toolbar>
 
       {/* ── B. Alert Banners ───────────────────────────────── */}
-      {(showRunawayBanner || true) && (
-        <div className="grid grid-cols-1 gap-3">
+      <div className="grid grid-cols-1 gap-3">
           {showRunawayBanner && (
             <button
               onClick={() => router.push('/optimize')}
@@ -612,8 +602,7 @@ export function OverviewView() {
               }
             }}
           />
-        </div>
-      )}
+      </div>
 
       <ReviewAgentsModal
         open={reviewModalOpen}
@@ -639,16 +628,15 @@ export function OverviewView() {
         {/* Card 1: Total Spend */}
         <KpiCard
           icon={DollarSign}
-          label={`TOTAL SPEND ${windowLabel(timeWindow).toUpperCase()}`}
-          tint="bg-sky-50/60 border-sky-100 hover:bg-sky-50"
+          label={`Total spend · ${windowLabel(timeWindow)}`}
           onClick={() => router.push('/attribution')}
         >
           {isLoading ? (
             <SkeletonKpiValue wide />
           ) : (
             <>
-              <div className="text-2xl font-bold text-slate-900 tabular-nums">{fmtUsd3(totalSpend)}</div>
-              <p className="text-xs text-slate-400 mt-1 tabular-nums">{taskCount > 0 ? taskCount.toLocaleString() : '--'} tasks</p>
+              <div className="text-metric text-graphite-950 tabular-nums tracking-tight">{fmtUsd3(totalSpend)}</div>
+              <p className="text-caption text-graphite-500 mt-1.5 tabular-nums">{taskCount > 0 ? taskCount.toLocaleString() : '—'} tasks</p>
             </>
           )}
         </KpiCard>
@@ -656,19 +644,18 @@ export function OverviewView() {
         {/* Card 2: Cost / Task */}
         <KpiCard
           icon={Zap}
-          label="COST / TASK"
-          tint="bg-sky-50/60 border-sky-100 hover:bg-sky-50"
+          label="Cost per task"
           onClick={() => router.push('/tail-risk')}
         >
           {isLoading ? (
             <SkeletonKpiValue />
           ) : (
             <>
-              <div className="text-2xl font-bold text-slate-900 tabular-nums">
+              <div className="text-metric text-graphite-950 tabular-nums tracking-tight">
                 {costPerTask != null ? fmt(costPerTask) : '—'}
               </div>
-              <p className="text-xs text-slate-400 mt-1 tabular-nums">
-                {taskCount > 0 ? taskCount.toLocaleString() : '--'} tasks
+              <p className="text-caption text-graphite-500 mt-1.5 tabular-nums">
+                {taskCount > 0 ? taskCount.toLocaleString() : '—'} tasks
               </p>
             </>
           )}
@@ -677,19 +664,18 @@ export function OverviewView() {
         {/* Card 3: Annual Savings Potential — framed positively (opportunity, not waste) */}
         <KpiCard
           icon={Leaf}
-          label="ANNUAL SAVINGS POTENTIAL"
-          tint="bg-sky-50/60 border-sky-100 hover:bg-sky-50"
+          label="Annual savings potential"
           onClick={() => router.push('/optimize')}
         >
           {isLoading ? (
             <SkeletonKpiValue />
           ) : (
             <>
-              <div className="text-2xl font-bold text-emerald-600 tabular-nums">
+              <div className="text-metric text-success-700 tabular-nums tracking-tight">
                 {fmtUsd3(annualWaste)}
-                <span className="text-sm text-emerald-500 font-normal">/yr</span>
+                <span className="text-sm text-success-600/90 font-normal">/yr</span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-caption text-graphite-500 mt-1.5">
                 {fmtUsd3(observedWaste)} actually observed to date · rest projected
               </p>
             </>
@@ -699,8 +685,7 @@ export function OverviewView() {
         {/* Card 4: Frontier Share — blue card like Figma; threshold state lives in the value color */}
         <KpiCard
           icon={Gauge}
-          label="FRONTIER SHARE"
-          tint="bg-sky-50/60 border-sky-100 hover:bg-sky-50"
+          label="Frontier share"
           onClick={() => router.push('/optimize?lever=model_downgrade')}
         >
           {isLoading ? (
@@ -708,12 +693,12 @@ export function OverviewView() {
           ) : (
             <>
               <div
-                className={`text-2xl font-bold flex items-baseline gap-1 tabular-nums ${
+                className={`text-metric flex items-baseline gap-1 tabular-nums tracking-tight ${
                   frontierState === 'over'
-                    ? 'text-red-600'
+                    ? 'text-danger-600'
                     : frontierState === 'approaching'
-                      ? 'text-amber-600'
-                      : 'text-emerald-600'
+                      ? 'text-warning-600'
+                      : 'text-success-700'
                 }`}
               >
                 {frontierPct.toFixed(1)}%
@@ -730,7 +715,7 @@ export function OverviewView() {
                   {frontierState === 'over' ? '⚠ above' : 'approaching'} {FRONTIER_WARN_PCT}% threshold
                 </p>
               )}
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-caption text-graphite-500 mt-1.5">
                 of model spend · {FRONTIER_WARN_PCT}% threshold
               </p>
             </>
@@ -740,28 +725,28 @@ export function OverviewView() {
 
       {/* ── E. Team Leaderboard — bare strip on the page bg (Figma: no card) ── */}
       <div className="flex items-center gap-2.5 px-1 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-        <span className="text-xs font-medium text-slate-500 flex-shrink-0">
-          Top teams:
+        <span className="text-caption font-medium text-graphite-500 flex-shrink-0">
+          Top teams
         </span>
         {teamRows.slice(0, 8).map(t => {
           return (
             <div
               key={t.team}
               title={`${t.team} — ${fmtUsd3(t.cost_usd)}`}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100/80 text-xs whitespace-nowrap flex-shrink-0 hover:bg-slate-200/70 transition-colors duration-150"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-canvas-100/90 text-caption whitespace-nowrap flex-shrink-0 hover:bg-canvas-200/80 transition-colors duration-200"
             >
-              <span className="font-semibold text-slate-700 max-w-[160px] truncate">{t.team}</span>
-              <span className="text-slate-400 tabular-nums">{fmtUsd3(t.cost_usd)}</span>
+              <span className="font-semibold text-graphite-800 max-w-[160px] truncate">{t.team}</span>
+              <span className="text-graphite-500 tabular-nums">{fmtUsd3(t.cost_usd)}</span>
             </div>
           )
         })}
         {teamRows.length === 0 && !isLoading && (
-          <span className="text-xs text-slate-400">
+          <span className="text-caption text-graphite-500">
             No team data — add ae.team tags to traces
           </span>
         )}
         {isLoading && (
-          <span className="text-xs text-slate-300 animate-pulse">Loading teams…</span>
+          <span className="text-caption text-graphite-400 animate-pulse">Loading teams…</span>
         )}
       </div>
       {/* Spend context */}
@@ -770,17 +755,17 @@ export function OverviewView() {
           {/* Model Usage (cost/usage by model over time, Langfuse-sourced) */}
           <ModelUsageChart data={modelUsage} isLoading={modelUsageLoading} />
         </div>
-        <div className="min-w-0 bg-white border border-slate-200 rounded-xl shadow-sm p-4">
-            <h4 className="text-sm font-bold text-slate-900 mb-0.5">Top Agents by Spend</h4>
-            <p className="text-xs text-slate-400 mb-3">Which applications drive cost</p>
+        <Surface padding="sm" className="min-w-0 h-full">
+            <h2 className="text-title-sm text-graphite-950 mb-0.5">Top agents by spend</h2>
+            <p className="text-caption text-graphite-500 mb-4">Which applications drive cost</p>
             {isLoading ? (
               <SkeletonChart />
             ) : topAgents.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-4">
+              <p className="text-caption text-graphite-500 text-center py-6">
                 No agent data — add ae.agent_name tags
               </p>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-3">
                 {topAgents.map(a => {
                   const barWidth =
                     (topAgents[0]?.cost_usd ?? 0) > 0
@@ -790,21 +775,21 @@ export function OverviewView() {
                   return (
                     <div key={a.agent_name}>
                       <div className="flex items-center justify-between mb-1">
-                        <span className="text-xs font-semibold text-slate-800 truncate flex-1 min-w-0 pr-2" title={a.agent_name}>
+                        <span className="text-body-sm font-semibold text-graphite-800 truncate flex-1 min-w-0 pr-2" title={a.agent_name}>
                           {a.agent_name}
                         </span>
-                        <span className="text-xs font-bold text-emerald-600 tabular-nums flex-shrink-0 text-right">
+                        <span className="text-body-sm font-semibold text-graphite-900 tabular-nums flex-shrink-0 text-right">
                           {fmt(a.cost_usd)}
                         </span>
                       </div>
-                      <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-1.5 bg-canvas-200 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-blue-500 rounded-full transition-[width] duration-300"
+                          className="h-full bg-accent-500 rounded-full transition-[width] duration-300"
                           style={{ width: `${barWidth}%` }}
                         />
                       </div>
                       {(isMomLoading || mom != null) && (
-                        <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
+                        <div className="flex items-center gap-2 text-[10px] text-graphite-500 mt-0.5">
                           {isMomLoading ? (
                             <span>…</span>
                           ) : mom != null ? (
@@ -825,14 +810,14 @@ export function OverviewView() {
                 })}
               </div>
             )}
-          </div>
+        </Surface>
       </div>
 
       {/* Routing context */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
-        <div className="min-w-0 bg-white border border-slate-200 rounded-xl shadow-sm p-4">
-            <h4 className="text-sm font-bold text-slate-900 mb-0.5">Model Tier Mix</h4>
-            <p className="text-xs text-slate-400 mb-3">Frontier &gt;{FRONTIER_WARN_PCT}% = highest-leverage lever</p>
+        <Surface padding="sm" className="min-w-0">
+            <h2 className="text-title-sm text-graphite-950 mb-0.5">Model tier mix</h2>
+            <p className="text-caption text-graphite-500 mb-4">Frontier &gt;{FRONTIER_WARN_PCT}% = highest-leverage lever</p>
             {isLoading ? (
               <SkeletonChart />
             ) : (
@@ -880,11 +865,11 @@ export function OverviewView() {
                             className="w-2 h-2 rounded-sm flex-shrink-0"
                             style={{ background: color }}
                           />
-                          <span className="text-slate-600 flex-1 truncate">{label}</span>
-                          <span className="font-bold text-slate-900 tabular-nums text-right">{fmtPct(pct)}</span>
+                          <span className="text-graphite-600 flex-1 truncate">{label}</span>
+                          <span className="font-semibold text-graphite-950 tabular-nums text-right">{fmtPct(pct)}</span>
                         </div>
-                        {sub && <p className="text-[10px] text-slate-400 ml-3.5 truncate">{sub}</p>}
-                        <div className="h-1 bg-slate-100 rounded-full mt-1 ml-3.5 overflow-hidden">
+                        {sub && <p className="text-[10px] text-graphite-500 ml-3.5 truncate">{sub}</p>}
+                        <div className="h-1 bg-canvas-200 rounded-full mt-1 ml-3.5 overflow-hidden">
                           <div
                             className="h-full rounded-full transition-[width] duration-300"
                             style={{ width: `${Math.min(100, Math.max(0, pct))}%`, background: color }}
@@ -911,7 +896,7 @@ export function OverviewView() {
                 )}
               </>
             )}
-          </div>
+        </Surface>
         <TierAutoDistributionPanel
         project={project}
         projects={projects}
@@ -922,17 +907,17 @@ export function OverviewView() {
       />
       </div>
       {/* Optimization Opportunities */}
-      <div className="w-full min-w-0 bg-white border border-slate-200 rounded-xl shadow-sm p-5 flex flex-col">
+      <Surface className="w-full min-w-0 flex flex-col" padding="md">
           <div className="flex items-center gap-2 mb-1">
-            <h3 className="text-sm font-bold text-slate-900">Optimization Opportunities</h3>
+            <h2 className="text-title-sm text-graphite-950">Optimization opportunities</h2>
             {criticalCount > 0 && (
-              <span className="bg-red-500 text-white text-[10px] font-bold px-2 py-0.5 rounded">
+              <span className="bg-danger-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md">
                 {criticalCount} critical
               </span>
             )}
-            <span className="ml-auto inline-flex items-center gap-1 text-xs text-slate-400 flex-shrink-0"><Info size={12} /> Effort scale</span>
+            <span className="ml-auto inline-flex items-center gap-1 text-caption text-graphite-500 flex-shrink-0"><Info size={12} /> Effort scale</span>
           </div>
-          <p className="text-xs text-slate-400 mb-4 truncate">
+          <p className="text-caption text-graphite-500 mb-5 truncate">
             {fmtUsd3(annualWaste)}/yr recoverable · sorted by savings per week of effort · click to see agents
           </p>
 
@@ -941,7 +926,7 @@ export function OverviewView() {
               {Array.from({ length: 6 }).map((_, i) => <SkeletonActionItem key={i} />)}
             </div>
           ) : opportunityGroups.length === 0 ? (
-            <p className="flex-1 flex items-center justify-center text-sm text-slate-400 py-8">
+            <p className="flex-1 flex items-center justify-center text-body-md text-graphite-500 py-10">
               No open optimization opportunities
             </p>
           ) : (
@@ -960,12 +945,13 @@ export function OverviewView() {
           )}
 
           <button
+            type="button"
             onClick={() => router.push('/optimize')}
-            className="mt-auto pt-4 self-start text-xs text-blue-600 font-semibold hover:text-blue-700 flex items-center gap-1 transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300/70 rounded"
+            className="mt-auto pt-5 self-start text-body-sm text-accent-600 font-semibold hover:text-accent-700 flex items-center gap-1 transition-colors duration-200 ams-focus-ring rounded-lg"
           >
             Open Optimize Hub <ArrowRight size={11} />
           </button>
-        </div>
+        </Surface>
 
       
     </div>

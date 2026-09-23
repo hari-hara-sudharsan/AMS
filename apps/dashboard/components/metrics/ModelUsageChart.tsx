@@ -262,16 +262,16 @@ export function ModelUsageChart({ data, isLoading }: { data: ModelUsageResponse 
     setHidden(prev => { const n = new Set(prev); if (n.has(key)) { n.delete(key); } else { n.add(key); } return n })
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4 h-full flex flex-col">
+    <div className="rounded-2xl border border-graphite-200/80 bg-white/90 shadow-ams-sm p-4 h-full flex flex-col">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h4 className="text-sm font-bold text-slate-900">Model Usage</h4>
+        <h2 className="text-title-sm text-graphite-950">Model usage</h2>
         <div className="relative flex-shrink-0">
           <select
             value={tab}
             onChange={e => setTab(e.target.value as Tab)}
             aria-label="Model usage metric"
             style={{ WebkitAppearance: 'none', MozAppearance: 'none', appearance: 'none', backgroundImage: 'none' }}
-            className="appearance-none text-xs font-medium border border-slate-200 rounded-lg pl-2.5 pr-7 py-1.5 bg-white text-slate-600 hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300/70 transition-colors duration-150 cursor-pointer"
+            className="appearance-none text-xs font-medium border border-graphite-200 rounded-xl pl-2.5 pr-7 py-1.5 bg-white text-graphite-600 hover:border-graphite-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/35 transition-colors duration-200 cursor-pointer"
           >
             {TABS.map(t => (
               <option key={t.key} value={t.key}>{t.label}</option>

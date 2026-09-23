@@ -164,14 +164,14 @@ function OptimizeHub() {
     if (firstWithItems && firstWithItems !== activeTab) setActiveTab(firstWithItems);
   }, [openItems, leverData, activeTab]);
   return (
-    <div className="bg-white -mx-6 -my-5 px-6 py-6 min-h-full space-y-5">
-      {/* Page header */}
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Optimize Hub</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Eval-gated optimizations · quality-safe one-click changes</p>
+    <div className="space-y-8">
+      <div className="max-w-2xl space-y-2 -mt-2">
+        <h1 className="sr-only">Optimize Hub</h1>
+        <p className="text-body-md text-graphite-500 leading-relaxed">
+          Eval-gated optimizations and quality-safe changes — prioritized by recoverable savings.
+        </p>
       </div>
 
-        {/* Filter bar */}
       <div className="flex items-center justify-between gap-3">
         <ProjectSelect value={project} onChange={setProject} projects={projects} />
         {isLoading && (
@@ -185,54 +185,54 @@ function OptimizeHub() {
       {/* KPI cards */}
       <div className="grid grid-cols-3 gap-5">
         {/* Total Recoverable */}
-        <div className="relative bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
-          <div className="flex items-center gap-1.5 mb-1">
-            <CircleDollarSign className="h-3.5 w-3.5 text-teal-500 flex-shrink-0" />
-            <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Total Recoverable / Year</span>
+        <div className="relative rounded-2xl border border-graphite-200/70 bg-white/95 px-5 py-4 shadow-ams-sm">
+          <div className="flex items-center gap-1.5 mb-2">
+            <CircleDollarSign className="h-3.5 w-3.5 text-graphite-500 flex-shrink-0" strokeWidth={1.75} />
+            <span className="text-[10px] font-semibold text-graphite-500 uppercase tracking-[0.1em]">Total recoverable / year</span>
           </div>
-          <span className={`text-2xl font-bold tabular-nums ${totalYr > 0 ? 'text-slate-900' : 'text-slate-400'}`}>
-            {isLoading ? <span className="inline-block h-7 w-20 bg-slate-100 rounded animate-pulse" /> : totalYr > 0 ? fmt(totalYr) : '—'}
+          <span className={`text-metric tabular-nums tracking-tight ${totalYr > 0 ? 'text-graphite-950' : 'text-graphite-400'}`}>
+            {isLoading ? <span className="inline-block h-7 w-20 bg-canvas-200 rounded-lg animate-pulse" /> : totalYr > 0 ? fmt(totalYr) : '—'}
           </span>
-          <p className="text-xs text-slate-400 mt-1">{openItems.length > 0 && totalYr === 0 ? 'Savings projection not yet available' : 'Across all active optimization levers'}</p>
-          <ArrowUpRight className="absolute bottom-3 right-3.5 h-3.5 w-3.5 text-blue-300" />
+          <p className="text-caption text-graphite-500 mt-1.5">{openItems.length > 0 && totalYr === 0 ? 'Savings projection not yet available' : 'Across all active optimization levers'}</p>
+          <ArrowUpRight className="absolute bottom-3 right-3.5 h-3.5 w-3.5 text-graphite-300" aria-hidden />
         </div>
 
         {/* Already Captured */}
-        <div className="relative bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
-          <div className="flex items-center gap-1.5 mb-1">
-            <Banknote className="h-3.5 w-3.5 text-slate-500 flex-shrink-0" />
-            <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Already Captured / Year</span>
+        <div className="relative rounded-2xl border border-graphite-200/70 bg-white/95 px-5 py-4 shadow-ams-sm">
+          <div className="flex items-center gap-1.5 mb-2">
+            <Banknote className="h-3.5 w-3.5 text-graphite-500 flex-shrink-0" strokeWidth={1.75} />
+            <span className="text-[10px] font-semibold text-graphite-500 uppercase tracking-[0.1em]">Already captured / year</span>
           </div>
           {isLoading
-            ? <span className="inline-block h-7 w-16 bg-slate-100 rounded animate-pulse mt-1" />
+            ? <span className="inline-block h-7 w-16 bg-canvas-200 rounded-lg animate-pulse mt-1" />
             : capturedYr > 0
-              ? <span className="text-2xl font-bold tabular-nums text-slate-900">{fmt(capturedYr)}</span>
-              : <span className="text-xl text-slate-400 font-light leading-none block mt-1">–</span>
+              ? <span className="text-metric tabular-nums tracking-tight text-graphite-950">{fmt(capturedYr)}</span>
+              : <span className="text-xl text-graphite-400 font-light leading-none block mt-1">–</span>
           }
-          <div className="mt-2 mr-6 h-1 rounded-full bg-slate-200 overflow-hidden">
-            <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${capturedPct}%` }} />
+          <div className="mt-3 mr-6 h-1 rounded-full bg-canvas-200 overflow-hidden">
+            <div className="h-full rounded-full bg-success-600 transition-all" style={{ width: `${capturedPct}%` }} />
           </div>
-          <ArrowUpRight className="absolute bottom-3 right-3.5 h-3.5 w-3.5 text-blue-300" />
+          <ArrowUpRight className="absolute bottom-3 right-3.5 h-3.5 w-3.5 text-graphite-300" aria-hidden />
         </div>
 
         {/* Remaining Opportunity */}
-        <div className="relative bg-blue-50 border border-blue-100 rounded-lg px-4 py-3">
-          <div className="flex items-center gap-1.5 mb-1">
-            <ChartPie className="h-3.5 w-3.5 text-blue-500 flex-shrink-0" />
-            <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Remaining Opportunity / Year</span>
+        <div className="relative rounded-2xl border border-graphite-200/70 bg-white/95 px-5 py-4 shadow-ams-sm">
+          <div className="flex items-center gap-1.5 mb-2">
+            <ChartPie className="h-3.5 w-3.5 text-graphite-500 flex-shrink-0" strokeWidth={1.75} />
+            <span className="text-[10px] font-semibold text-graphite-500 uppercase tracking-[0.1em]">Remaining opportunity / year</span>
           </div>
-          <span className={`text-2xl font-bold tabular-nums ${remainingYr > 0 ? 'text-slate-900' : 'text-slate-400'}`}>
-            {isLoading ? <span className="inline-block h-7 w-20 bg-slate-100 rounded animate-pulse" /> : remainingYr > 0 ? fmt(remainingYr) : '—'}
+          <span className={`text-metric tabular-nums tracking-tight ${remainingYr > 0 ? 'text-graphite-950' : 'text-graphite-400'}`}>
+            {isLoading ? <span className="inline-block h-7 w-20 bg-canvas-200 rounded-lg animate-pulse" /> : remainingYr > 0 ? fmt(remainingYr) : '—'}
           </span>
-          <p className="text-xs text-slate-400 mt-1">Validate gate: &gt;=20% cost cut, &lt;3-5% quality drop</p>
-          <ArrowUpRight className="absolute bottom-3 right-3.5 h-3.5 w-3.5 text-blue-300" />
+          <p className="text-caption text-graphite-500 mt-1.5">Validate gate: &gt;=20% cost cut, &lt;3-5% quality drop</p>
+          <ArrowUpRight className="absolute bottom-3 right-3.5 h-3.5 w-3.5 text-graphite-300" aria-hidden />
         </div>
       </div>
 
       {/* Main panel: lever tabs + content */}
-      <div className="bg-white border border-slate-100 rounded-lg overflow-hidden">
+      <div className="rounded-2xl border border-graphite-200/70 bg-white/95 shadow-ams-sm overflow-hidden">
         {/* Lever tab strip */}
-        <div className="border-b border-slate-200 overflow-x-auto">
+        <div className="border-b border-graphite-200/70 overflow-x-auto">
           <div className="flex min-w-max">
             {leverData.map(({ lever, savingsYr }) => {
               const { Icon } = lever;

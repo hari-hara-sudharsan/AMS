@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Settings, DollarSign, GitBranch, Key, Cpu, Sliders, HelpCircle, PlusCircle } from 'lucide-react'
+import { DollarSign, GitBranch, Key, Cpu, Sliders, HelpCircle, PlusCircle } from 'lucide-react'
 import ControlsPanel from '@/components/settings/ControlsPanel'
 import BudgetPanel from '@/components/settings/BudgetPanel'
 import RoutingTablePanel from '@/components/settings/RoutingTablePanel'
@@ -10,6 +10,7 @@ import CompressorPanel from '@/components/settings/CompressorPanel'
 import SdkHelpModal from '@/components/settings/SdkHelpModal'
 import { RegisterAgentsModal } from '@/components/agents/RegisterAgentsModal'
 import { useProject } from '@/lib/ProjectContext'
+import { PageIntro } from '@/components/ui/PageIntro'
 
 const TABS = [
   { id: 'controls',       label: 'Controls',       icon: Sliders   },
@@ -26,39 +27,38 @@ export default function SettingsPage() {
   const [registerOpen, setRegisterOpen] = useState(false)
 
   return (
-    <div className="max-w-5xl mx-auto">
-      {/* Page header */}
-      <div className="mb-5 flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center">
-          <Settings size={15} className="text-slate-500" />
-        </div>
-        <div>
-          <h1 className="text-base font-semibold text-slate-900 leading-tight">Platform Settings</h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage budgets, routing tables, optimization controls, API keys, and prompt compression.
-          </p>
-        </div>
-        <button
-          onClick={() => setRegisterOpen(true)}
-          className="ml-auto flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 transition-colors"
-        >
-          <PlusCircle size={14} />
-          Register project
-        </button>
-        <button
-          onClick={() => setHelpOpen(true)}
-          className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-800 transition-colors"
-        >
-          <HelpCircle size={14} />
-          SDK Setup Guide
-        </button>
-      </div>
+    <div className="max-w-3xl mx-auto w-full">
+      <PageIntro
+        eyebrow="System"
+        showTitle={false}
+        description="Manage budgets, routing tables, optimization controls, API keys, and prompt compression."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => setRegisterOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-xs font-semibold text-accent-700 hover:bg-accent-100/80 transition-colors ams-focus-ring"
+            >
+              <PlusCircle size={14} aria-hidden />
+              Register project
+            </button>
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-graphite-200 bg-white px-3 py-2 text-xs font-medium text-graphite-700 hover:bg-canvas-50 transition-colors ams-focus-ring"
+            >
+              <HelpCircle size={14} aria-hidden />
+              SDK guide
+            </button>
+          </>
+        }
+      />
 
       <SdkHelpModal open={helpOpen} onClose={() => setHelpOpen(false)} />
       <RegisterAgentsModal open={registerOpen} onClose={() => setRegisterOpen(false)} />
 
       {/* Project selector — all settings below are scoped to this project */}
-      <div className="mb-5 flex flex-wrap items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3">
+      <div className="mb-6 flex flex-wrap items-center gap-3 bg-white/90 border border-graphite-200/70 rounded-2xl px-4 py-3 shadow-ams-sm">
         <label htmlFor="settings-project" className="text-xs font-semibold text-slate-600">Project</label>
         <select
           id="settings-project"
@@ -85,7 +85,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Tab bar */}
-      <div className="flex gap-1 bg-slate-100 rounded-xl p-1 mb-5">
+      <div className="flex gap-1 bg-canvas-100 rounded-2xl p-1 mb-6">
         {TABS.map(tab => {
           const Icon = tab.icon
           const active = activeTab === tab.id

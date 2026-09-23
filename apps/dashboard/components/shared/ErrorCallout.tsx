@@ -1,14 +1,10 @@
 'use client'
-import { Callout } from '@tremor/react'
+import { ErrorState } from '../ui/ErrorState'
 
 interface Props {
   message: string
 }
 
 export function ErrorCallout({ message }: Props) {
-  return (
-    <Callout color="red" title="Error">
-      {message}
-    </Callout>
-  )
+  return <ErrorState message={message} />
 }

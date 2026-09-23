@@ -245,9 +245,9 @@ describe('OverviewPage', () => {
       return matches[0]
     }
 
-    await waitFor(() => expect(hasText('ANNUAL SAVINGS POTENTIAL')).toBeInTheDocument())
+    await waitFor(() => expect(hasText('Annual savings potential')).toBeInTheDocument())
 
-    expect(hasText('TOTAL SPEND')).toBeInTheDocument()
+    expect(hasText('Total spend')).toBeInTheDocument()
     expect(hasText('$300')).toBeInTheDocument()
     expect(hasText('$10')).toBeInTheDocument()
     // KPI card and opportunity row both show the annual figure directly (no
@@ -258,7 +258,7 @@ describe('OverviewPage', () => {
 
     // 4th KPI card — Frontier Share (frontier 210 / total 300 = 70.0% from the
     // mocked model_distribution).
-    expect(hasText('FRONTIER SHARE')).toBeInTheDocument()
+    expect(hasText('Frontier share')).toBeInTheDocument()
     expect(hasText('70.0%')).toBeInTheDocument()
 
     // Opportunity row: rule name + "N agents" subline (no per-agent sub-rows),

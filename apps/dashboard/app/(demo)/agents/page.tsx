@@ -37,7 +37,7 @@ function MetricTile({ icon: Icon, label, value, sub, valueClass }: {
 
 function WipBlock({ title, description, height = 'h-24' }: { title: string; description: string; height?: string }) {
   return (
-    <div className={`bg-slate-50 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center ${height} p-4 text-center`}>
+    <div className={`bg-canvas-50/80 border border-dashed border-graphite-200/80 rounded-2xl flex flex-col items-center justify-center ${height} p-6 text-center`}>
       <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-400 uppercase tracking-wider mb-1.5">WIP</span>
       <p className="text-sm font-semibold text-slate-400">{title}</p>
       <p className="text-xs text-slate-300 mt-0.5 max-w-sm">{description}</p>
@@ -131,12 +131,12 @@ export default function AgentsPage() {
   useEffect(() => { fetchAll(); }, [fetchAll]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-lg font-bold text-slate-900">Agents</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Monthly run-rate spend against an LLM-estimated human baseline</p>
-        </div>
+    <div className="space-y-8">
+      <div className="max-w-2xl -mt-2">
+        <h1 className="sr-only">Agents</h1>
+        <p className="text-body-md text-graphite-500 leading-relaxed">
+          Monthly run-rate spend against an LLM-estimated human baseline — by feature and agent.
+        </p>
       </div>
       {/* Pre-registration ("Register project") lives on the Settings page. */}
 

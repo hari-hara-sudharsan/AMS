@@ -13,22 +13,23 @@ import { type ReactNode } from 'react'
 export function KpiCard({
   icon: Icon,
   label,
-  tint,
+  tint = 'bg-white/95 hover:bg-white',
   onClick,
   children,
 }: {
   icon: LucideIcon
   label: string
-  tint: string
+  tint?: string
   onClick: () => void
   children: ReactNode
 }) {
   return (
     <button
       onClick={onClick}
-      className={`p-5 text-left rounded-xl border shadow-sm transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300/70 ${tint}`}
+      type="button"
+      className={`p-5 md:p-6 text-left rounded-2xl border border-graphite-200/70 shadow-ams-sm transition-all duration-200 hover:shadow-ams-md focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/35 ${tint}`}
     >
-      <div className="flex items-center gap-1.5 mb-2 text-xs text-slate-500 uppercase tracking-wide font-medium">
+      <div className="flex items-center gap-1.5 mb-3 text-[11px] text-graphite-500 uppercase tracking-[0.1em] font-medium">
         <Icon size={12} className="flex-shrink-0" />
         <span className="leading-none truncate">{label}</span>
       </div>
