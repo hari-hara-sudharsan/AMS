@@ -170,7 +170,7 @@ async def refresh_all(session: AsyncSession, limit: int = 1000) -> dict[str, Any
         raise RuntimeError("DATABASE_URL is required for overview refresh")
 
     # Warm the pool first: open one connection before the fan-out so we don't fire
-    # several cold TLS handshakes to Azure Postgres simultaneously (which amplifies
+    # several cold TLS handshakes to PostgreSQL simultaneously (which amplifies
     # WinError 121). After this the pool has a live connection to clone from.
     await database.warm_pool(use_bg=True)
 
@@ -190,7 +190,7 @@ async def refresh_all(session: AsyncSession, limit: int = 1000) -> dict[str, Any
                         payload = await recompute_snapshot(snap_session, project_key, window_label, from_dt, to_dt)
                 # Phase 0.3 pre-warm: seed the in-process overview cache with the
                 # payload we just computed so the first read after a sync is served
-                # from memory instead of re-loading the snapshot from Azure Postgres.
+                # from memory instead of re-loading the snapshot from PostgreSQL.
                 prime_overview_cache(project_key, window_label, payload)
                 return
             except Exception as exc:  # noqa: BLE001

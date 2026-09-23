@@ -11,7 +11,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 def normalize_asyncpg_pool_url(database_url: str) -> tuple[str, bool | None]:
-    """Return an asyncpg URL and SSL flag for local Docker or Azure managed Postgres."""
+    """Return an asyncpg URL and SSL flag for local Docker or TLS-requiring managed PostgreSQL."""
     parts = urlsplit(database_url)
     query = []
     db_ssl: bool | None = None

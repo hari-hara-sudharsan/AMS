@@ -1,23 +1,33 @@
 services:
  
   # ── Infrastructure ────────────────────────────────────────────────────────
- 
-  # Postgres is a managed Azure service — not run here.
-  # postgres:
-  #   image: postgres:17-alpine
-  #   environment:
-  #     POSTGRES_USER: aep
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-  #     POSTGRES_DB: aep
-  #   volumes:
-  #     - postgres_data:/var/lib/postgresql/data
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U aep -d aep"]
-  #     interval: 5s
-  #     timeout: 5s
-  #     retries: 10
-  #   restart: unless-stopped
- 
+
+  # PostgreSQL — control state (control-plane, action-item-engine), the
+  # economics read-model, and LiteLLM state. Standard PostgreSQL; nothing here
+  # is provider-specific. To use an externally hosted PostgreSQL instead, set
+  # DATABASE_URL / MIGRATION_DATABASE_URL in .env and skip this service
+  # (docker compose up --scale postgres=0 ...).
+  #
+  # Credentials come from .env (see env.docker.example). POSTGRES_PASSWORD is
+  # required; DATABASE_URL / MIGRATION_DATABASE_URL default to this container
+  # when unset so the dependent services need no extra configuration.
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aep}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-aep}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aep} -d ${POSTGRES_DB:-aep}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   valkey:
     image: valkey/valkey:8.1-alpine
     ports:
@@ -124,9 +134,12 @@ services:
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
       - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
       - LANGFUSE_HOST=${LANGFUSE_HOST}
-      - DATABASE_URL=${DATABASE_URL}
-    # depends_on:
-    #   - gateway
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-aep}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aep}}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # gateway:
+      #   condition: service_started
     restart: unless-stopped
  
   action-item-engine:
@@ -136,7 +149,7 @@ services:
     ports:
       - "8002:8002"
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-aep}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aep}}
       - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
       - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
       - LANGFUSE_HOST=${LANGFUSE_HOST}
@@ -152,8 +165,8 @@ services:
       - ACTIVE_FEATURES=${ACTIVE_FEATURES:-}
       - RULE_EVAL_INTERVAL_SECONDS=${RULE_EVAL_INTERVAL_SECONDS:-3600}
     depends_on:
-      # postgres:
-      #   condition: service_healthy
+      postgres:
+        condition: service_healthy
       economics:
         condition: service_started
     restart: unless-stopped
@@ -165,16 +178,17 @@ services:
     ports:
       - "8003:8003"
     environment:
-      - DATABASE_URL=${DATABASE_URL}
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-aep}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aep}}
       # Alembic runs against the direct 5432 port (session mode), not PgBouncer.
-      - MIGRATION_DATABASE_URL=${MIGRATION_DATABASE_URL}
+      # Falls back to the same direct DSN as DATABASE_URL when unset.
+      - MIGRATION_DATABASE_URL=${MIGRATION_DATABASE_URL:-${DATABASE_URL:-postgresql://${POSTGRES_USER:-aep}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aep}}}
       - LITELLM_URL=${LITELLM_URL}
       - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
-    # depends_on:
-    #   postgres:
-    #     condition: service_healthy
-    #   gateway:
-    #     condition: service_started
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # gateway:
+      #   condition: service_started
     restart: unless-stopped
  
   # ── Dashboard ─────────────────────────────────────────────────────────────
@@ -202,6 +216,6 @@ services:
     restart: unless-stopped
  
 volumes:
-  # postgres_data:
+  postgres_data:
   valkey_data:
  

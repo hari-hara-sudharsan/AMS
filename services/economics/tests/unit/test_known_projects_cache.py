@@ -1,5 +1,5 @@
 """Overview hot-path optimization: /metrics/known-projects must be cached
-in-process so repeated dashboard loads don't each hit Azure Postgres.
+in-process so repeated dashboard loads don't each hit PostgreSQL.
 """
 from __future__ import annotations
 

@@ -83,7 +83,7 @@ async def lifespan(app: FastAPI):
     db_url, db_ssl = normalize_asyncpg_pool_url(_pooler_url if _use_pooler else os.environ["DATABASE_URL"])
 
     # Detect a transaction-mode pooler even when it arrives via a bare DATABASE_URL
-    # already pointing at PgBouncer's port (Azure :6432). Through the pooler the
+    # already pointing at PgBouncer's port (conventionally :6432). Through the pooler the
     # statement_timeout startup param is rejected — asyncpg's connection is then
     # forcibly reset (WinError 10054) — and server-side prepared statements are
     # unsafe. Override the port with AEP_PGBOUNCER_PORT if needed.
@@ -113,7 +113,7 @@ async def lifespan(app: FastAPI):
                 # Default 3: the scheduler advisory lock now runs on its own dedicated
                 # direct connection (scheduler.acquire_scheduler_lock), NOT a pool slot,
                 # so no +1 headroom is needed. Keep the global connection budget tight —
-                # the shared Azure PG has ~50 slots under real pressure.
+                # the shared PostgreSQL has ~50 slots under real pressure.
                 max_size=int(os.environ.get("AIE_DB_POOL_MAX_SIZE", os.environ.get("AIE_DB_MAX_SIZE", "3"))),
                 command_timeout=30,
                 server_settings=_pool_server_settings,
@@ -248,7 +248,7 @@ app = FastAPI(
 
 @app.exception_handler(asyncpg.exceptions.TooManyConnectionsError)
 async def _too_many_connections_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Shared Azure PG slot exhaustion is transient — surface it as a retryable
+    """Shared PostgreSQL slot exhaustion is transient — surface it as a retryable
     503 (with Retry-After) instead of a raw 500 so proxies/clients can retry
     rather than rendering the failure as empty data."""
     logger.warning("postgres slot exhaustion on %s: %s", request.url.path, exc)

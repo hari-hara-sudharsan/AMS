@@ -4,7 +4,7 @@ The ``langfuse_scores`` table is a **cache** of Langfuse (the source of truth),
 not a full replica. Langfuse Cloud holds unbounded history; the mirror keeps only
 a bounded rolling window (the retention window) of the score data the economics
 service actually serves, so it never grows into a second database. Older scores
-are evicted in small, bounded batches to protect the shared Azure Postgres.
+are evicted in small, bounded batches to protect the shared PostgreSQL.
 Queries for windows older than the retention window fall back to live Langfuse
 (the SSoT) via the serve-path guard in ``read_model_metrics``.
 

@@ -67,7 +67,7 @@ async def lifespan(app: FastAPI):
     await ensure_cache_table()
 
     # Open one connection up front and keep it warm so the first dashboard read
-    # doesn't pay the ~2.2s cold TLS-handshake tax to Azure Postgres.
+    # doesn't pay the ~2.2s cold TLS-handshake tax to a remote PostgreSQL.
     app.state.keepalive_task = None
     await database.warm_pool()
     app.state.keepalive_task = asyncio.create_task(database.keepalive_loop())

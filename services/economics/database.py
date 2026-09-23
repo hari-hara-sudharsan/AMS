@@ -4,7 +4,7 @@ Two-engine split (pool isolation)
 ---------------------------------
 This service serves the dashboard hot path (fast, latency-sensitive reads) AND
 runs long background jobs (the ~60s sync/refresh cycle, tail-risk refresh, scores
-mirror sync). Both talk to a SHARED, small Azure Postgres (~50 connection slots)
+mirror sync). Both talk to a SHARED, small PostgreSQL server (~50 connection slots)
 that is also used by cloud replicas and LiteLLM. A single pool let a 60s refresh
 cycle (a Semaphore-bounded fan-out of snapshot recomputes, each holding a session)
 consume every slot, starving `/metrics/*` reads for 30-90s and occasionally 500ing
@@ -47,7 +47,7 @@ asyncpg ``server_settings`` values MUST be strings.
 Pooler support (PgBouncer)
 --------------------------
 If ``DATABASE_POOLER_URL`` is set, the SERVING engine connects through it
-(PgBouncer transaction pooling, Azure :6432). Transaction-mode pooling breaks
+(PgBouncer transaction pooling, conventionally :6432). Transaction-mode pooling breaks
 server-side prepared statements, so the serving engine then disables both asyncpg's
 statement cache (``statement_cache_size=0``) and SQLAlchemy's asyncpg
 prepared-statement cache (``prepared_statement_cache_size=0``). The BACKGROUND
@@ -79,8 +79,8 @@ _bg_session_maker = None
 
 T = TypeVar("T")
 
-# Transient connection failures worth retrying. Fresh TLS handshakes to the
-# shared Azure Postgres go through a corporate proxy and take 3-6s; a single slow
+# Transient connection failures worth retrying. Fresh TLS handshakes to a
+# remote PostgreSQL through a corporate proxy take 3-6s; a single slow
 # handshake can trip the OS socket semaphore window -> OSError WinError 121, or a
 # plain ConnectionError / asyncpg connect timeout. These are NOT logic errors, so
 # the sync/refresh path retries instead of returning HTTP 500.
@@ -117,8 +117,8 @@ def _coerce_asyncpg_url(url: str) -> str:
     return url
 
 
-# Azure Database for PostgreSQL exposes its built-in PgBouncer on port 6432 (the
-# direct Postgres port is 5432). Transaction-mode PgBouncer REJECTS unknown
+# Managed PostgreSQL offerings conventionally expose a built-in PgBouncer on port
+# 6432 (the direct PostgreSQL port is 5432). Transaction-mode PgBouncer REJECTS unknown
 # startup parameters (e.g. ``statement_timeout``) with
 # ``ProtocolViolationError: unsupported startup parameter``. We therefore need to
 # know whether a given URL targets the pooler even when it was supplied via plain
@@ -435,7 +435,7 @@ async def run_with_session(
 async def keepalive_loop() -> None:
     """Periodically run ``SELECT 1`` to keep one pooled connection warm.
 
-    A fresh connection to the shared Azure Postgres (DNS + TCP + TLS through the
+    A fresh connection to a remote PostgreSQL (DNS + TCP + TLS through the
     corporate proxy + auth) costs ~2.2s end-to-end. The pool drops fully idle
     connections, so the first user request after a quiet period otherwise pays
     that cold-connect tax. This loop validates a connection on an interval shorter
