@@ -211,8 +211,10 @@ services:
     build:
       context: ./apps/dashboard
       dockerfile: Dockerfile
+    # Must publish to the host for Windows/macOS Docker Desktop (do not use `expose`
+    # alone — that leaves `3000/tcp` with no 0.0.0.0:3000->3000 mapping).
     ports:
-      - "3000:3000"
+      - "0.0.0.0:3000:3000"
     environment:
       - AEP_API_KEY=${AEP_API_KEY}
       - AEP_MASTER_KEY=${AEP_MASTER_KEY}
