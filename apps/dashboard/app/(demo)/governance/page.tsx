@@ -1,12 +1,19 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Link from 'next/link';
 import { api } from '../../../lib/api';
 import type { ActionItemListResponse } from '../../../lib/types';
 import { DEFAULT_TIME_WINDOW, type TimeWindow } from '../../../lib/time';
 import { effectiveSavingsYr, effectiveSavingsMo } from '../../../lib/savings';
 import { SkeletonActionItem } from '../../../components/shared/SkeletonCard';
 import { ProjectSelect } from '../../../components/shared/ProjectSelect';
+import { SegmentedControl, Toolbar } from '@/components/ui/Toolbar';
+import { Surface } from '@/components/ui/Surface';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { StatusBadge, qualityRiskBadge } from '@/components/ui/StatusBadge';
+import { ClipboardList } from 'lucide-react';
 
 function fmt(n: number): string {
   if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
@@ -19,36 +26,14 @@ function kindLabel(kind: string): string {
   return kind.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
-function WipBlock({ title, description, height = 'h-24' }: { title: string; description: string; height?: string }) {
+function WipBlock({ title, description, height = 'min-h-[6rem]' }: { title: string; description: string; height?: string }) {
   return (
-    <div className={`bg-slate-50 border border-dashed border-slate-200 rounded-xl flex flex-col items-center justify-center ${height} p-4 text-center`}>
-      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-400 uppercase tracking-wider mb-1.5">WIP</span>
-      <p className="text-sm font-semibold text-slate-400">{title}</p>
-      <p className="text-xs text-slate-300 mt-0.5 max-w-sm">{description}</p>
-    </div>
-  );
-}
-
-function DataBar({ project, projects, timeWindow, setProject, setTimeWindow, isLoading }: {
-  project: string; projects: string[]; timeWindow: TimeWindow;
-  setProject: (p: string) => void; setTimeWindow: (w: TimeWindow) => void; isLoading: boolean;
-}) {
-  return (
-    <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex items-center gap-3 flex-wrap">
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-slate-500 font-medium">Project</span>
-        <ProjectSelect value={project} onChange={setProject} projects={projects} />
-      </div>
-      <div className="flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5">
-        {(['24h', '7d', '30d', '90d'] as TimeWindow[]).map(w => (
-          <button key={w} onClick={() => setTimeWindow(w)}
-            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${timeWindow === w ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-          >{w}</button>
-        ))}
-      </div>
-      <span className="ml-auto text-xs text-slate-400 flex items-center gap-1.5">
-        {isLoading ? 'Loading…' : ''}
-      </span>
+    <div
+      className={`rounded-2xl border border-dashed border-graphite-200/90 bg-canvas-50/40 flex flex-col items-center justify-center ${height} p-6 text-center`}
+    >
+      <StatusBadge tone="neutral">Planned</StatusBadge>
+      <p className="mt-3 text-title-sm text-graphite-500">{title}</p>
+      <p className="mt-1 text-caption text-graphite-400 max-w-md leading-relaxed">{description}</p>
     </div>
   );
 }
@@ -75,7 +60,6 @@ export default function GovernancePage() {
   const fetchAll = useCallback(async () => {
     setIsLoading(true);
     try {
-      // When project is '' (All Projects), list returns all items; otherwise filtered
       const ai = await api.actionItems.list(project || undefined, 'open');
       setActionItems(ai);
     } catch (e) { console.error(e); }
@@ -87,120 +71,136 @@ export default function GovernancePage() {
   const openItems = actionItems?.items.filter(i => i.status === 'open') ?? [];
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-slate-900">Governance &amp; Continuous Improvement</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Decay force tracker · FinOps checklist · eval cadence · budget discipline
+    <div className="space-y-8">
+      <div className="max-w-2xl space-y-2 -mt-2">
+        <h1 className="sr-only">Governance &amp; Continuous Improvement</h1>
+        <p className="text-body-md text-graphite-500 leading-relaxed">
+          Track decay forces, FinOps readiness, and open optimization work — grounded in live action items where available.
         </p>
       </div>
 
-      <DataBar
-        project={project}
-        projects={projects}
-        timeWindow={timeWindow}
-        setProject={setProject}
-        setTimeWindow={setTimeWindow}
-        isLoading={isLoading}
-      />
+      <Toolbar>
+        <ProjectSelect value={project} onChange={setProject} projects={projects} className="flex-shrink-0" />
+        <SegmentedControl
+          value={timeWindow}
+          options={['24h', '7d', '30d', '90d'] as const}
+          onChange={setTimeWindow}
+        />
+        <span className="ml-auto text-caption text-graphite-500" aria-live="polite">
+          {isLoading ? 'Loading…' : null}
+        </span>
+      </Toolbar>
 
-      {/* Governance Readiness Score — WIP */}
       <WipBlock
-        title="Governance Readiness Score"
-        description="Composite score requires tag compliance API (tag coverage %), guardrail status API (cap coverage %), and FinOps checklist API (coming soon)"
-        height="h-28"
+        title="Governance readiness score"
+        description="Composite score requires tag compliance, guardrail coverage, and FinOps checklist APIs (coming soon)."
+        height="min-h-[7rem]"
       />
 
-      {/* 6 Decay Forces — WIP */}
       <WipBlock
-        title="6 Decay Forces Tracker (Model Refresh · Tag Compliance · Guardrail Gaps · Eval Cadence · Budget Discipline · Observability)"
-        description="Decay force status requires per-agent guardrail API, tag audit API, eval cadence API, and budget alert API (coming soon)"
-        height="h-40"
+        title="Six decay forces"
+        description="Model refresh, tag compliance, guardrail gaps, eval cadence, budget discipline, and observability — status APIs coming soon."
+        height="min-h-[9rem]"
       />
 
-      {/* Open Action Items — REAL */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-4 py-3 flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-slate-800">Open Action Items</h3>
-          <span className="text-xs text-slate-400">· recommended optimizations from action-item engine</span>
-          <span className={`ml-auto text-xs font-semibold ${openItems.length > 0 ? 'text-blue-600' : 'text-slate-400'}`}>
-            {openItems.length} open
-          </span>
+      <Surface padding="none" className="overflow-hidden">
+        <div className="px-5 pt-5 pb-3 border-b border-graphite-100/90">
+          <SectionHeader
+            title="Open action items"
+            description="Recommended optimizations from the action-item engine."
+            action={
+              <span className={`text-caption font-semibold tabular-nums ${openItems.length > 0 ? 'text-accent-600' : 'text-graphite-400'}`}>
+                {openItems.length} open
+              </span>
+            }
+            className="mb-0"
+          />
         </div>
-        {isLoading
-          ? <div className="px-4 pb-4 space-y-3"><SkeletonActionItem /><SkeletonActionItem /><SkeletonActionItem /></div>
-          : openItems.length === 0
-          ? <div className="px-4 pb-4">
-              <WipBlock title="No open action items" description="The action-item engine periodically evaluates rules and generates optimization recommendations. Check back soon or verify the action-item engine is running." height="h-24" />
-            </div>
-          : <div className="divide-y divide-slate-50">
-              {openItems.map(item => {
-                const scopeStr = Object.entries(item.scope)
-                  .map(([k, v]) => `${k}: ${String(v)}`)
-                  .join(' · ');
-                return (
-                  <div key={item.id} className="px-4 py-3">
-                    <div className="flex items-start gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                          <span className="text-sm font-semibold text-slate-700">{kindLabel(item.kind)}</span>
-                          <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wide ${
-                            item.quality_risk === 'none' ? 'bg-emerald-100 text-emerald-700' :
-                            item.quality_risk === 'eval_required' ? 'bg-amber-100 text-amber-700' :
-                            'bg-red-100 text-red-700'
-                          }`}>
-                            {item.quality_risk === 'none' ? 'safe to apply' : item.quality_risk === 'eval_required' ? 'eval required' : 'high risk'}
+        {isLoading ? (
+          <div className="px-5 pb-5 space-y-3">
+            <SkeletonActionItem />
+            <SkeletonActionItem />
+            <SkeletonActionItem />
+          </div>
+        ) : openItems.length === 0 ? (
+          <div className="p-5">
+            <EmptyState
+              icon={ClipboardList}
+              title="No open action items"
+              description="The engine periodically evaluates rules and surfaces optimization recommendations. Verify the action-item engine is running, or explore the Optimize hub."
+              action={{ label: 'Open Optimize', href: '/optimize' }}
+            />
+          </div>
+        ) : (
+          <ul className="divide-y divide-graphite-100/90">
+            {openItems.map(item => {
+              const scopeStr = Object.entries(item.scope)
+                .map(([k, v]) => `${k}: ${String(v)}`)
+                .join(' · ');
+              const risk = qualityRiskBadge(item.quality_risk);
+              return (
+                <li key={item.id} className="px-5 py-4 hover:bg-canvas-50/60 transition-colors duration-150">
+                  <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="text-body-sm font-semibold text-graphite-900">{kindLabel(item.kind)}</span>
+                        <StatusBadge tone={risk.tone}>{risk.label}</StatusBadge>
+                        {!project && item.project_id && (
+                          <StatusBadge tone="neutral">
+                            {projectMap[item.project_id] ?? item.project_id}
+                          </StatusBadge>
+                        )}
+                        {item.created_at && (
+                          <span className="text-caption text-graphite-400">
+                            {new Date(item.created_at).toLocaleDateString()}
                           </span>
-                          {!project && item.project_id && (
-                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded text-slate-600 bg-slate-100">
-                              {projectMap[item.project_id] ?? item.project_id}
-                            </span>
-                          )}
-                          {item.created_at && (
-                            <span className="text-[10px] text-slate-400">
-                              {new Date(item.created_at).toLocaleDateString()}
-                            </span>
-                          )}
-                        </div>
-                        {scopeStr && <p className="text-xs text-slate-500 mt-0.5">{scopeStr}</p>}
+                        )}
                       </div>
-                      {effectiveSavingsYr(item) > 0 && (
-                        <div className="text-right flex-shrink-0">
-                          <div className="text-sm font-bold font-mono text-emerald-600">{fmt(effectiveSavingsMo(item))}<span className="text-xs font-normal text-slate-400">/mo</span></div>
-                          <div className="text-[10px] text-slate-400">{fmt(effectiveSavingsYr(item))}/yr</div>
-                        </div>
-                      )}
+                      {scopeStr ? <p className="text-caption text-graphite-500 break-words">{scopeStr}</p> : null}
                     </div>
+                    {effectiveSavingsYr(item) > 0 && (
+                      <div className="text-right flex-shrink-0 tabular-nums">
+                        <div className="text-body-sm font-semibold text-success-700">
+                          {fmt(effectiveSavingsMo(item))}
+                          <span className="text-caption font-normal text-graphite-400">/mo</span>
+                        </div>
+                        <div className="text-caption text-graphite-500">{fmt(effectiveSavingsYr(item))}/yr</div>
+                      </div>
+                    )}
                   </div>
-                );
-              })}
-              <div className="px-4 py-2 bg-slate-50 border-t border-slate-100">
-                <p className="text-xs text-slate-400">
-                  Total recoverable: <span className="font-semibold text-emerald-600">{fmt(openItems.reduce((s, i) => s + effectiveSavingsMo(i), 0))}/mo</span>
-                </p>
-              </div>
-            </div>
-        }
-      </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {openItems.length > 0 && !isLoading && (
+          <div className="px-5 py-3 bg-canvas-50/50 border-t border-graphite-100/90 text-caption text-graphite-500">
+            Total recoverable:{' '}
+            <span className="font-semibold text-success-700 tabular-nums">
+              {fmt(openItems.reduce((s, i) => s + effectiveSavingsMo(i), 0))}/mo
+            </span>
+            <span className="mx-2 text-graphite-300">·</span>
+            <Link href="/optimize" className="font-medium text-accent-600 hover:text-accent-700">
+              Review in Optimize
+            </Link>
+          </div>
+        )}
+      </Surface>
 
-      {/* FinOps Deploy Checklist — WIP */}
       <WipBlock
-        title="FinOps Deploy Checklist"
-        description="Minimum governance baseline status requires tag compliance, guardrail, eval cadence, and budget APIs (coming soon)"
-        height="h-28"
+        title="FinOps deploy checklist"
+        description="Minimum governance baseline requires tag compliance, guardrail, eval cadence, and budget APIs (coming soon)."
       />
 
-      {/* Guardrail Coverage by Team — WIP */}
       <WipBlock
-        title="Guardrail Coverage by Team"
-        description="Per-agent guardrail status (hard caps, loop limits, anomaly detection) requires agent registry API (coming soon)"
-        height="h-32"
+        title="Guardrail coverage by team"
+        description="Per-agent guardrail status requires agent registry API (coming soon)."
+        height="min-h-[8rem]"
       />
 
-      {/* Bottom pair — WIP */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <WipBlock title="A/B Experiment Results" description="Routing and caching A/B experiment outcomes require experiment tracking API (coming soon)" height="h-28" />
-        <WipBlock title="Team Cost-per-Outcome OKRs" description="Per-team cost/outcome OKR tracking requires outcome measurement API and finance integration (coming soon)" height="h-28" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <WipBlock title="A/B experiment results" description="Experiment tracking API coming soon." />
+        <WipBlock title="Team cost-per-outcome OKRs" description="Outcome measurement and finance integration coming soon." />
       </div>
     </div>
   );

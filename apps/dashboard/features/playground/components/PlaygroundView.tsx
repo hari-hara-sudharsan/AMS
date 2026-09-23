@@ -277,12 +277,12 @@ export function PlaygroundView() {
     <div className="space-y-6">
 
       {/* ── Header ── */}
-      <div>
-        <Text className="text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-400">Playground</Text>
-        <h1 className="mt-1 text-2xl font-bold text-slate-950">
+      <div className="max-w-3xl">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-graphite-400">Experimentation</p>
+        <h1 className="mt-2 text-display-sm text-graphite-950 tracking-tight">
           {isCustom && activeDoc ? `${activeDoc.project} — Workflow` : 'Claims Processing Workflow'}
         </h1>
-        <p className="mt-1 max-w-2xl text-sm text-slate-500">
+        <p className="mt-2 max-w-2xl text-body-md text-graphite-500 leading-relaxed">
           {isCustom && activeDoc
             ? `Your uploaded ${activeSpecs.length}-agent workflow — run unoptimized first to surface opportunities, then optimize with model routing and prompt compression.`
             : 'A 5-agent insurance claims pipeline — run unoptimized first to surface opportunities, then optimize with model routing, prompt compression, and semantic cache.'}
@@ -290,7 +290,7 @@ export function PlaygroundView() {
       </div>
 
       {/* ── Workflow + scenario picker + canvas ── */}
-      <Card className="border-slate-200 shadow-sm">
+      <Card className="border-graphite-200/70 shadow-ams-sm rounded-2xl">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex min-w-[260px] flex-wrap items-start gap-4">
             <div className="min-w-[240px]">

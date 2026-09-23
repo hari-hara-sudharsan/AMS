@@ -24,7 +24,6 @@ function LoginForm() {
         body: JSON.stringify({ email, password }),
       })
       if (res.ok) {
-        // Full navigation so middleware re-evaluates with the new cookie.
         window.location.assign(nextPath)
         return
       }
@@ -38,96 +37,101 @@ function LoginForm() {
   }
 
   return (
-    <div className="h-screen overflow-hidden flex items-center justify-center bg-slate-100 p-4 sm:p-6">
-      <div className="w-full max-w-5xl h-full max-h-[820px] grid grid-cols-1 lg:grid-cols-2 overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200">
-        {/* Left brand panel */}
-        <div className="relative hidden lg:flex items-center justify-center bg-slate-900 p-12 text-white">
-          <div className="flex items-center gap-5">
-            <div
-              aria-hidden="true"
-              className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-3xl font-extrabold tracking-tight text-white shadow-lg"
-            >
+    <div className="min-h-screen flex flex-col lg:flex-row bg-canvas-50">
+      {/* Brand panel */}
+      <div className="relative flex flex-1 flex-col justify-between px-8 py-12 lg:px-16 lg:py-20 bg-graphite-950 text-white overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.35]"
+          aria-hidden
+          style={{
+            background:
+              'radial-gradient(ellipse 80% 60% at 20% 20%, rgba(79, 70, 229, 0.25), transparent 55%), radial-gradient(ellipse 60% 50% at 80% 80%, rgba(255,255,255,0.06), transparent 50%)',
+          }}
+        />
+        <div className="relative">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 text-sm font-bold tracking-tight ring-1 ring-white/10">
               AMS
-            </div>
-            <span className="text-3xl font-bold leading-[1.2] whitespace-nowrap">
-              AMS
-              <br />
-              <span className="text-2xl font-semibold text-slate-300">Agent Economics</span>
             </span>
+            <span className="text-sm font-medium text-white/80">Agent Economics</span>
           </div>
         </div>
+        <div className="relative mt-16 lg:mt-0 max-w-md space-y-4">
+          <h1 className="text-display-sm lg:text-display font-semibold tracking-tight text-balance">
+            Understand and control the economics of intelligent systems.
+          </h1>
+          <p className="text-body-md text-white/55 leading-relaxed">
+            Monitor spend, attribution, and risk across your agent ecosystem — with a single,
+            intentional view of what matters.
+          </p>
+        </div>
+        <p className="relative text-xs text-white/35 mt-12 lg:mt-0">Secure access to AMS</p>
+      </div>
 
-        {/* Right form panel */}
-        <div className="flex items-center justify-center p-8 sm:p-12">
-          <div className="w-full max-w-sm">
-            <div className="rounded-2xl border border-slate-200 p-8">
-              <h2 className="text-2xl font-bold text-slate-900">Sign in</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Use your demo account to continue.
-              </p>
-
-              <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="block text-sm font-semibold text-slate-900 mb-1.5"
-                  >
-                    Email
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    autoComplete="username"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 outline-none"
-                    placeholder="Enter your email"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="password"
-                    className="block text-sm font-semibold text-slate-900 mb-1.5"
-                  >
-                    Password
-                  </label>
-                  <input
-                    id="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm text-slate-900 placeholder-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 outline-none"
-                    placeholder="Enter your password"
-                  />
-                </div>
-
-                {error && (
-                  <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 size={16} className="animate-spin" />
-                      Signing in…
-                    </>
-                  ) : (
-                    'Sign in'
-                  )}
-                </button>
-              </form>
-            </div>
+      {/* Form */}
+      <div className="flex flex-1 items-center justify-center px-6 py-12 lg:px-16 bg-canvas-50">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 lg:hidden">
+            <span className="inline-flex h-9 items-center rounded-lg bg-graphite-950 px-2.5 text-xs font-bold text-white">
+              AMS
+            </span>
           </div>
+          <h2 className="text-display-sm text-graphite-950 tracking-tight">Sign in</h2>
+          <p className="mt-2 text-body-md text-graphite-500">Use your account to continue.</p>
+
+          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+            <div>
+              <label htmlFor="email" className="block text-sm font-medium text-graphite-800 mb-1.5">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="ams-input"
+                placeholder="you@company.com"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="password" className="block text-sm font-medium text-graphite-800 mb-1.5">
+                Password
+              </label>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="ams-input"
+                placeholder="Enter your password"
+              />
+            </div>
+
+            {error && (
+              <div
+                className="rounded-xl border border-danger-200/80 bg-danger-50/50 px-3 py-2.5 text-xs text-danger-700"
+                role="alert"
+              >
+                {error}
+              </div>
+            )}
+
+            <button type="submit" disabled={loading} className="ams-btn-primary w-full">
+              {loading ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" aria-hidden />
+                  Signing in…
+                </>
+              ) : (
+                'Sign in'
+              )}
+            </button>
+          </form>
         </div>
       </div>
     </div>
@@ -136,7 +140,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-50" />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas-50" />}>
       <LoginForm />
     </Suspense>
   )

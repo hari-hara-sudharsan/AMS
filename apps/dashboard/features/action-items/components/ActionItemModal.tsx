@@ -975,22 +975,22 @@ export function ActionItemModal({ item, projectId, activeLever, onClose, onRefre
     <>
       {/* Backdrop */}
       <div
-        className={`fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
+        className={`fixed inset-0 z-[9998] bg-graphite-950/30 backdrop-blur-sm transition-opacity duration-200 ${visible ? 'opacity-100' : 'opacity-0'}`}
         onClick={handleClose}
       />
       {/* Modal */}
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none">
         <div
-          className={`pointer-events-auto bg-white rounded-xl shadow-2xl w-full ${isTwoPanel ? 'max-w-3xl' : 'max-w-2xl'} max-h-[90vh] overflow-y-auto transition-all duration-200 ${
-            visible ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+          className={`pointer-events-auto bg-white rounded-2xl border border-graphite-200/80 shadow-ams-md w-full ${isTwoPanel ? 'max-w-3xl' : 'max-w-2xl'} max-h-[min(90vh,880px)] overflow-y-auto transition-all duration-200 motion-reduce:transition-none ${
+            visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
           }`}
         >
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 sticky top-0 bg-white z-10">
-            <div className="flex items-center gap-2.5">
-              {isTwoPanel && <activeLever.Icon className="h-4 w-4 text-slate-500" />}
-              <span className="text-sm font-semibold text-slate-800">{agentName(item)}</span>
-              <span className="text-[11px] px-2.5 py-0.5 rounded-md bg-indigo-50 text-indigo-600 font-medium">
+          <div className="flex items-center justify-between gap-3 px-5 md:px-6 py-4 border-b border-graphite-100/90 sticky top-0 bg-white/95 backdrop-blur-md z-10">
+            <div className="flex flex-wrap items-center gap-2 min-w-0">
+              {isTwoPanel && <activeLever.Icon className="h-4 w-4 text-graphite-500 shrink-0" strokeWidth={1.75} />}
+              <span className="text-title-sm text-graphite-950 truncate">{agentName(item)}</span>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-accent-50 text-accent-700 font-medium">
                 {KIND_DISPLAY[item.kind] ?? item.kind}
               </span>
               <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium ${EFFORT_CHIP_CLASS[KIND_EFFORT[item.kind] ?? 'medium']}`}>
@@ -998,8 +998,10 @@ export function ActionItemModal({ item, projectId, activeLever, onClose, onRefre
               </span>
             </div>
             <button
+              type="button"
               onClick={handleClose}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+              className="rounded-xl p-2 text-graphite-400 hover:bg-canvas-100 hover:text-graphite-700 transition-colors ams-focus-ring shrink-0"
+              aria-label="Close"
             >
               <X className="h-4 w-4" />
             </button>

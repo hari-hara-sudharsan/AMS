@@ -5,6 +5,7 @@ import {
   ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts'
 import { fmt, fmtTokens, fmtUsd3 } from '@/lib/format'
+import { CHART_PALETTE, rechartsCartesianGrid } from '@/lib/chartTheme'
 import { tierForModel } from '@/lib/model-tiers'
 
 interface ModelUsagePoint { ts: string; cost: number; tokens: number; calls: number; latencyP95: number }
@@ -33,7 +34,7 @@ const TABS: MetricDef[] = [
   { key: 'cost-tier', label: 'Cost by tier', field: 'cost', mode: 'sum', unit: 'cost', groupByTier: true },
 ]
 
-const PALETTE = ['#6366f1', '#06b6d4', '#f97316', '#a855f7', '#22c55e', '#ef4444', '#eab308', '#0ea5e9']
+const PALETTE = [...CHART_PALETTE]
 const OTHER_COLOR = '#94a3b8'
 const TIER_COLOR: Record<string, string> = { frontier: '#f97316', mid: '#3b82f6', oss: '#22c55e' }
 // Show only the top models by cost as their own series/chips; everything else
@@ -262,16 +263,16 @@ export function ModelUsageChart({ data, isLoading }: { data: ModelUsageResponse 
     setHidden(prev => { const n = new Set(prev); if (n.has(key)) { n.delete(key); } else { n.add(key); } return n })
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4 h-full flex flex-col">
+    <div className="rounded-2xl border border-graphite-200/80 bg-white/90 shadow-ams-sm p-4 h-full flex flex-col">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h4 className="text-sm font-bold text-slate-900">Model Usage</h4>
+        <h2 className="text-title-sm text-graphite-950">Model usage</h2>
         <div className="relative flex-shrink-0">
           <select
             value={tab}
             onChange={e => setTab(e.target.value as Tab)}
             aria-label="Model usage metric"
             style={{ WebkitAppearance: 'none', MozAppearance: 'none', appearance: 'none', backgroundImage: 'none' }}
-            className="appearance-none text-xs font-medium border border-slate-200 rounded-lg pl-2.5 pr-7 py-1.5 bg-white text-slate-600 hover:border-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300/70 transition-colors duration-150 cursor-pointer"
+            className="appearance-none text-xs font-medium border border-graphite-200 rounded-xl pl-2.5 pr-7 py-1.5 bg-white text-graphite-600 hover:border-graphite-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/35 transition-colors duration-200 cursor-pointer"
           >
             {TABS.map(t => (
               <option key={t.key} value={t.key}>{t.label}</option>
@@ -326,7 +327,7 @@ export function ModelUsageChart({ data, isLoading }: { data: ModelUsageResponse 
                     </linearGradient>
                   ))}
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                <CartesianGrid {...rechartsCartesianGrid} />
                 <XAxis dataKey="ts" tickFormatter={(d: string) => d.slice(5)} tick={{ fontSize: 10, fill: '#94a3b8' }} tickLine={false} axisLine={false} dy={4} />
                 <YAxis
                   width={44}

@@ -1,28 +1,32 @@
 'use client'
-import { Button } from '@tremor/react'
 import { RefreshCw } from 'lucide-react'
 
 interface Props {
   title: string
+  description?: string
   isRefreshing: boolean
   onRefresh: () => void
 }
 
-export function PageHeader({ title, isRefreshing, onRefresh }: Props) {
+export function PageHeader({ title, description, isRefreshing, onRefresh }: Props) {
   return (
-    <header className="flex items-center justify-between pb-6 border-b border-gray-200">
-      <h1 className="text-[28px] font-semibold leading-tight text-gray-900">{title}</h1>
-      <Button
-        variant="light"
-        icon={RefreshCw}
-        iconPosition="left"
-        loading={isRefreshing}
+    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-8 border-b border-graphite-200/70 mb-8">
+      <div className="space-y-1.5">
+        <h1 className="text-display-sm text-graphite-950 tracking-tight">{title}</h1>
+        {description && (
+          <p className="text-body-md text-graphite-500 max-w-xl">{description}</p>
+        )}
+      </div>
+      <button
+        type="button"
         disabled={isRefreshing}
         onClick={onRefresh}
-        aria-label="Refresh Data"
+        aria-label="Refresh data"
+        className="inline-flex h-9 items-center gap-2 rounded-xl border border-graphite-200 bg-white px-4 text-sm font-medium text-graphite-700 shadow-ams-sm transition-colors duration-200 hover:bg-canvas-50 disabled:opacity-50 ams-focus-ring"
       >
-        {isRefreshing ? 'Refreshing…' : 'Refresh Data'}
-      </Button>
+        <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} aria-hidden />
+        {isRefreshing ? 'Refreshing…' : 'Refresh'}
+      </button>
     </header>
   )
 }

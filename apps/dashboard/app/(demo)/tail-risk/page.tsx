@@ -10,6 +10,7 @@ import type {
 } from '../../../lib/types';
 import { SkeletonTableRows, SkeletonMetricTile } from '../../../components/shared/SkeletonCard';
 import { ProjectSelect } from '../../../components/shared/ProjectSelect';
+import { SegmentedControl, Toolbar } from '@/components/ui/Toolbar';
 
 function DataBar({ project, projects, timeWindow, setProject, setTimeWindow, isLoading, isSyncing, onSync }: {
   project: string; projects: string[]; timeWindow: TimeWindow;
@@ -17,27 +18,24 @@ function DataBar({ project, projects, timeWindow, setProject, setTimeWindow, isL
   isSyncing: boolean; onSync: () => void;
 }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-sm px-3 py-2 flex items-center gap-2.5">
+    <Toolbar>
       <ProjectSelect value={project} onChange={setProject} projects={projects} className="flex-shrink-0" />
-      <div className="flex items-center h-8 gap-0.5 bg-slate-100 rounded-lg p-0.5 flex-shrink-0">
-        {(['24h', '7d', '30d', '90d'] as TimeWindow[]).map(w => (
-          <button key={w} onClick={() => setTimeWindow(w)} aria-pressed={timeWindow === w}
-            className={`h-7 px-3.5 rounded-md text-xs font-semibold transition-colors ${
-              timeWindow === w ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-            }`}
-          >{w}</button>
-        ))}
-      </div>
+      <SegmentedControl
+        value={timeWindow}
+        options={['24h', '7d', '30d', '90d'] as const}
+        onChange={setTimeWindow}
+      />
       <button
+        type="button"
         onClick={onSync}
         disabled={isSyncing || isLoading}
         title="Re-fetch runaway-session data for all projects"
-        className="ml-auto flex items-center h-8 gap-1.5 px-3 rounded-lg text-xs font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 bg-white flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-300/70"
+        className="ml-auto flex items-center h-9 gap-1.5 px-3.5 rounded-xl text-xs font-medium border border-graphite-200 text-graphite-700 hover:bg-canvas-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-200 bg-white flex-shrink-0 ams-focus-ring"
       >
-        <RefreshCw size={12} className={isSyncing ? 'animate-spin' : ''} />
+        <RefreshCw size={14} className={isSyncing ? 'animate-spin' : ''} aria-hidden />
         {isSyncing ? 'Syncing' : 'Sync'}
       </button>
-    </div>
+    </Toolbar>
   );
 }
 
@@ -61,14 +59,14 @@ function MetricTile({ icon: Icon, label, value, sub }: {
   label: string; value: string; sub: string;
 }) {
   return (
-    <div className="relative flex-1 min-w-36 rounded-xl p-3.5 border shadow-sm bg-sky-50/60 border-sky-100">
+    <div className="relative flex-1 min-w-36 rounded-2xl p-4 border border-graphite-200/70 shadow-ams-sm bg-white/95">
       <div className="flex items-center gap-1.5 mb-2">
-        <Icon size={13} className="text-blue-600" />
-        <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wide">{label}</span>
+        <Icon size={13} className="text-graphite-500" strokeWidth={1.75} />
+        <span className="text-[10px] font-semibold text-graphite-500 uppercase tracking-[0.1em]">{label}</span>
       </div>
-      <div className="text-lg font-bold font-mono text-slate-800">{value}</div>
-      <div className="text-[10px] text-slate-400 mt-0.5">{sub}</div>
-      <ArrowUpRight size={12} className="absolute bottom-3 right-3 text-slate-400" />
+      <div className="text-lg font-semibold tabular-nums text-graphite-950">{value}</div>
+      <div className="text-caption text-graphite-500 mt-1">{sub}</div>
+      <ArrowUpRight size={12} className="absolute bottom-3 right-3 text-graphite-300" aria-hidden />
     </div>
   );
 }
@@ -283,11 +281,11 @@ export default function TailRiskPage() {
   const runawayPageStart = Math.min(runawayPage, runawayPageCount - 1) * RUNAWAY_PAGE_SIZE;
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-slate-900">Tail Risk &amp; Anomaly Monitor</h1>
-        <p className="text-sm text-slate-500 mt-0.5">
-          Session cost distribution · runaway agents · loop breakers
+    <div className="space-y-8">
+      <div className="max-w-2xl space-y-2 -mt-2">
+        <h1 className="sr-only">Tail Risk &amp; Anomaly Monitor</h1>
+        <p className="text-body-md text-graphite-500 leading-relaxed">
+          Session cost distribution, runaway agents, and retry loops that may need attention.
         </p>
       </div>
 

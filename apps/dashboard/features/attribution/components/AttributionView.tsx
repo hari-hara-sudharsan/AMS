@@ -172,10 +172,12 @@ export function AttributionView() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-lg font-bold text-slate-900">Cost Attribution</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Tag breakdown · chargeback · compliance — by team / feature / env / agent</p>
+    <div className="space-y-6">
+      <div className="max-w-2xl space-y-2 -mt-2">
+        <h1 className="sr-only">Cost Attribution</h1>
+        <p className="text-body-md text-graphite-500 leading-relaxed">
+          Where spend lands across teams, features, environments, and agents — with chargeback and compliance views.
+        </p>
       </div>
 
       <UntaggedBanner
@@ -213,10 +215,19 @@ export function AttributionView() {
         setProject={setProject} setTimeWindow={setTimeWindow} isLoading={loading} />
 
       {/* Tabs */}
-      <div className="bg-white border border-slate-200 rounded-xl p-1 flex gap-1">
+      <div className="flex gap-1 rounded-2xl border border-graphite-200/70 bg-canvas-100/80 p-1">
         {TABS.map(t => (
-          <button key={t.key} onClick={() => setTab(t.key)}
-            className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${tab === t.key ? 'bg-[#2e308e] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTab(t.key)}
+            className={[
+              'flex-1 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors duration-200 ams-focus-ring',
+              tab === t.key
+                ? 'bg-graphite-950 text-white shadow-ams-sm'
+                : 'text-graphite-600 hover:bg-white/80 hover:text-graphite-900',
+            ].join(' ')}
+          >
             {t.label}
           </button>
         ))}
