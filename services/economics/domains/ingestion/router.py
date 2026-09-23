@@ -278,7 +278,7 @@ async def get_tail_risk_sync_status() -> dict:
 # every page load). The query is a GROUP BY over llm_call_facts, so we (a) bound
 # it to a recent window using the (project_key, start_time DESC) index instead of
 # scanning the whole table, and (b) cache the result in-process for a short TTL so
-# repeated page loads don't each pay an Azure-Postgres round-trip.
+# repeated page loads don't each pay a PostgreSQL round-trip.
 _KNOWN_PROJECTS_TTL_SECONDS = float(os.environ.get("KNOWN_PROJECTS_TTL_SECONDS", "60"))
 
 _KNOWN_PROJECTS_WINDOW_DAYS = int(os.environ.get("KNOWN_PROJECTS_WINDOW_DAYS", "90"))

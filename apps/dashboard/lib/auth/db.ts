@@ -6,13 +6,27 @@
  * platform's metrics/BFF paths (those proxy to backend services).
  *
  * Connection string comes from NEURO_DATABASE_URL (apps/dashboard/.env.local,
- * gitignored). SSL is required by Azure Postgres; certificate verification is
- * relaxed to tolerate the corporate (Zscaler) TLS-inspection CA, mirroring the
- * truststore-with-fallback pattern the Python services use.
+ * gitignored). Managed PostgreSQL providers typically require SSL, so SSL is on
+ * by default with certificate verification relaxed to tolerate a corporate
+ * (Zscaler) TLS-inspection CA — mirroring the truststore-with-fallback pattern
+ * the Python services use. A plain local PostgreSQL (e.g. the docker-compose
+ * `postgres` service) has no SSL; opt out with `?sslmode=disable` in the URL.
  */
 import { Pool } from 'pg'
 
 let pool: Pool | null = null
+
+function sslOptionFor(connectionString: string): false | { rejectUnauthorized: boolean } {
+  try {
+    const params = new URL(connectionString).searchParams
+    const sslmode = params.get('sslmode')
+    const ssl = params.get('ssl')
+    if (sslmode === 'disable' || ssl === 'false' || ssl === '0') return false
+  } catch {
+    // Unparseable URL: fall through to the SSL default and let pg report the real error.
+  }
+  return { rejectUnauthorized: false }
+}
 
 export function getAuthPool(): Pool {
   if (pool) return pool
@@ -24,9 +38,9 @@ export function getAuthPool(): Pool {
 
   pool = new Pool({
     connectionString,
-    // Azure requires SSL. rejectUnauthorized:false tolerates the corporate
-    // TLS-inspection CA on dev machines (same tradeoff as the services' truststore fallback).
-    ssl: { rejectUnauthorized: false },
+    // rejectUnauthorized:false tolerates the corporate TLS-inspection CA on dev
+    // machines (same tradeoff as the services' truststore fallback).
+    ssl: sslOptionFor(connectionString),
     max: 3,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,

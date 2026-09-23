@@ -16,8 +16,8 @@ _engine = None
 _async_session_maker: async_sessionmaker | None = None
 
 
-# Azure Database for PostgreSQL exposes its built-in PgBouncer on port 6432 (the
-# direct Postgres port is 5432). Transaction-mode PgBouncer REJECTS unknown
+# Managed PostgreSQL offerings conventionally expose a built-in PgBouncer on port
+# 6432 (the direct PostgreSQL port is 5432). Transaction-mode PgBouncer REJECTS unknown
 # startup parameters (e.g. ``statement_timeout``) with
 # ``ProtocolViolationError: unsupported startup parameter``. We must therefore
 # detect a pooler URL even when it arrives via plain ``DATABASE_URL`` (not
@@ -34,7 +34,7 @@ def _is_pooler_url(url: str | None) -> bool:
 
 
 def normalize_asyncpg_url(database_url: str) -> tuple[str, dict]:
-    """Return a SQLAlchemy asyncpg URL plus connect args for local or Azure Postgres."""
+    """Return a SQLAlchemy asyncpg URL plus connect args for local or TLS-requiring PostgreSQL."""
     parts = urlsplit(database_url)
     query = []
     connect_args: dict = {}
@@ -53,12 +53,12 @@ def normalize_asyncpg_url(database_url: str) -> tuple[str, dict]:
 def create_engine(database_url: str | None = None):
     """Create async engine and session factory. Called from lifespan.
 
-    Connection budget (shared ~50-slot Azure Postgres Flexible Server): CP holds at
+    Connection budget (shared ~50-slot PostgreSQL server): CP holds at
     most pool_size + max_overflow = 3 + 2 slots. server_settings.application_name
     tags every connection ("aep-control-plane") so pg_stat_activity triage is trivial,
     and statement_timeout fail-fasts runaway queries.
 
-    DATABASE_POOLER_URL (Azure built-in PgBouncer, port 6432, transaction mode) is
+    DATABASE_POOLER_URL (PgBouncer, conventionally port 6432, transaction mode) is
     used for the *runtime* engine when set — asyncpg REQUIRES statement_cache_size=0
     behind a transaction-mode pooler (prepared statements are not safe across pooled
     backends). When unset we fall back to the direct DATABASE_URL.

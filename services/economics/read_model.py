@@ -41,7 +41,7 @@ SCORES_INITIAL_BACKFILL_DAYS = int(os.environ.get("ECONOMICS_SCORES_BACKFILL_DAY
 
 # In-process read cache for overview snapshots. Snapshots only change on sync
 # (daily job + manual Sync button), so reads can be served from memory and skip
-# the ~300ms-per-round-trip hop to the shared Azure Postgres. Keyed by
+# the ~300ms-per-round-trip hop to the shared PostgreSQL. Keyed by
 # (project_key, window_label) -> (monotonic_expiry, computed_at, source_watermark, payload).
 # Invalidated immediately whenever a snapshot is recomputed (see recompute_snapshot).
 # Because invalidation is explicit on every sync, the TTL is only a safety net for
@@ -1946,7 +1946,7 @@ async def get_or_compute_overview(
     never triggers a recompute on the read path — that keeps reads a pure,
     fast primary-key lookup and gives every viewer the same numbers between syncs.
     """
-    # Fast path: serve from the in-process cache (skips the Azure PG round-trip).
+    # Fast path: serve from the in-process cache (skips the PostgreSQL round-trip).
     import ingest_checkpoint
     _cutoff = await ingest_checkpoint.get_ingest_cutoff(session)
 

@@ -34,7 +34,9 @@ Verification entry points (these are what CI runs, so they are always current):
 | `deploy/infra` | Azure Bicep (`main.bicep`), `deploy/scripts/Provision-Aep.ps1` |
 | `deploy/functions/deploy-bridge` | Azure Function: push webhook → triggers `deploy/vm/deploy.sh` on the VM |
 
-**Infra:** OPA (:8181) policy sidecar, Valkey/Redis (:6379) semantic cache + router state, Postgres (managed Azure) control state, Langfuse Cloud (**sole** trace/eval/analytics backend, ~1000-trace scan ceiling). Gateway + Postgres are excluded from `./dev.sh start all` and commented out in `docker-compose.yml`.
+**Infra:** OPA (:8181) policy sidecar, Valkey/Redis (:6379) semantic cache + router state, PostgreSQL (:5432) control state + economics read-model + LiteLLM state, Langfuse Cloud (**sole** trace/eval/analytics backend, ~1000-trace scan ceiling). PostgreSQL is standard, provider-neutral PostgreSQL: `docker-compose.yml` runs it as the `postgres` service (`postgres:17-alpine`, persistent `postgres_data` volume, `pg_isready` healthcheck) and every dependent service reads `DATABASE_URL` (+ `MIGRATION_DATABASE_URL` for Alembic) — both default to the compose service and can be pointed at any other PostgreSQL. The gateway is excluded from `./dev.sh start all` and commented out in `docker-compose.yml`; `dev.sh` does not start PostgreSQL either (point `DATABASE_URL` at `docker compose up -d postgres` or any reachable server).
+
+**Legacy Azure deployment (reference only):** `deploy/infra`, `deploy/azure`, `deploy/vm`, `deploy/functions` and the **PARKED** `deploy/terraform/azure` module describe the historical Azure VM / Container Apps deployment, in which PostgreSQL happened to be Azure Database for PostgreSQL (Flexible Server, built-in PgBouncer on :6432). Nothing in the application depends on that provider; the same `DATABASE_URL` / `DATABASE_POOLER_URL` contract works against any PostgreSQL.
 
 ## Commands that work
 
@@ -76,7 +78,10 @@ uv run --directory services/control-plane alembic -c migrations/alembic.ini upgr
 # ./dev.sh start control-plane runs this automatically; or RUN_MIGRATIONS_ON_STARTUP=true
 
 # --- Docker / data scripts ---
+cp env.docker.example .env                         # then set POSTGRES_PASSWORD (required) + keys; DATABASE_URL derives from POSTGRES_*
 scripts/up.sh                                      # compose orchestrator: start/stop/rebuild/status/logs, waits for health
+docker compose up -d postgres                      # just PostgreSQL (e.g. as the DB for ./dev.sh services)
+bash scripts/sync-env-example.sh                   # verify env.docker.example covers every ${VAR} in docker-compose.yml
 uv run scripts/clear_db.py --dry-run               # truncate 22 AEP data tables (NOT ingestion_checkpoint); stamps checkpoint so AIE won't regen stale items
 scripts/deploy-to-vm.sh                            # deploy to Azure VM via az run-command (no SSH)
 ```
@@ -138,6 +143,8 @@ path-rule files; they are kept here because forgetting them ships a bug.
 |---|---|
 | `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` / `LANGFUSE_HOST` | gateway, economics, AIE |
 | `DATABASE_URL` (+ `DATABASE_POOLER_URL` PgBouncer :6432) | gateway, control-plane, economics, AIE |
+| `MIGRATION_DATABASE_URL` (direct :5432, falls back to `DATABASE_URL`) | control-plane Alembic |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` / `POSTGRES_PORT` | compose `postgres` service (and the derived default `DATABASE_URL`) |
 | `LITELLM_URL` / `LITELLM_MASTER_KEY` | control-plane, AIE, compressor |
 | `AEP_CONTROL_PLANE_KEY` | AIE → control-plane auth |
 | `GEMINI_API_KEY` (local gw) · `AZURE_API_KEY` + `AZURE_API_BASE` (remote gw) | gateway |

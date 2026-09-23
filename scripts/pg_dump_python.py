@@ -54,7 +54,7 @@ async def _connect() -> asyncpg.Connection:
     try:
         return await asyncpg.connect(url)
     except Exception:
-        # Azure requires SSL; retry explicitly if the URL lacks sslmode.
+        # Managed PostgreSQL usually requires SSL; retry explicitly if the URL lacks sslmode.
         import ssl
 
         ctx = ssl.create_default_context()

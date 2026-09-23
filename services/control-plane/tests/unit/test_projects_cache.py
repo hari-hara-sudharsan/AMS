@@ -1,5 +1,5 @@
 """GET /projects is on the dashboard hot path — it must be cached in-process so
-repeated page loads don't each hit Azure Postgres, and the cache must invalidate
+repeated page loads don't each hit PostgreSQL, and the cache must invalidate
 on upsert so a self-registered project appears promptly.
 """
 from __future__ import annotations

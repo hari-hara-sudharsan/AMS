@@ -42,7 +42,7 @@ class ProjectUpsertRequest(BaseModel):
 
 
 # /projects is on the dashboard hot path (project picker, fetched on every page
-# load) and hits Azure Postgres. Cache the list in-process for a short TTL; the
+# load) and hits PostgreSQL. Cache the list in-process for a short TTL; the
 # upsert path invalidates it so self-registered projects still appear promptly.
 _PROJECTS_CACHE_TTL_SECONDS = float(os.environ.get("PROJECTS_CACHE_TTL_SECONDS", "60"))
 _projects_cache: dict[str, object] = {"expires": 0.0, "items": []}
