@@ -36,8 +36,10 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Protect everything except Next internals and public static files.
+  // Protect everything except Next internals and public static files. `fonts/`
+  // must stay public: the login page (no session yet) loads /fonts/*.woff2, and
+  // redirecting those to /login hands the browser HTML instead of a font.
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|icon.svg|.*\\.png$|.*\\.jpg$|.*\\.svg$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|icon.svg|fonts/|.*\\.png$|.*\\.jpg$|.*\\.svg$).*)',
   ],
 }
