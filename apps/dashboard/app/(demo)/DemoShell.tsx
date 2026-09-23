@@ -2,7 +2,6 @@
  
 import { useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { BarChart2, Tag, AlertOctagon, Zap, Bot, Settings, FlaskConical, PanelLeft } from 'lucide-react';
 import { ProjectProvider } from '../../lib/ProjectContext';
@@ -74,15 +73,18 @@ export default function DemoShell({ children }: { children: React.ReactNode }) {
     <ProjectProvider>
       <div className="min-h-screen bg-slate-50 text-slate-800">
         <header className="fixed top-0 left-0 right-0 z-30 h-14 bg-white border-b border-slate-200 flex items-center justify-between px-4">
-          <div className="flex-shrink-0 flex items-center">
-            <Image
-              src="/cognizant-agent-economics.png"
-              alt="Cognizant Agent Economics"
-              className="h-6 w-auto"
-              width={120}
-              height={24}
-            />
-          </div>
+          <Link
+            href="/overview"
+            aria-label="AMS Agent Economics"
+            className="flex-shrink-0 flex items-center gap-2"
+          >
+            <span className="flex h-7 items-center rounded-md bg-blue-600 px-2 text-sm font-extrabold tracking-tight text-white">
+              AMS
+            </span>
+            <span className="text-sm font-semibold text-slate-700 whitespace-nowrap">
+              Agent Economics
+            </span>
+          </Link>
           <div className="flex items-center gap-3 flex-shrink-0">
             <div className="h-5 w-px bg-slate-200" />
             <UserMenu />

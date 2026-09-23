@@ -1,7 +1,6 @@
 'use client'
 
 import { Suspense, useState } from 'react'
-import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 
@@ -43,18 +42,17 @@ function LoginForm() {
       <div className="w-full max-w-5xl h-full max-h-[820px] grid grid-cols-1 lg:grid-cols-2 overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-200">
         {/* Left brand panel */}
         <div className="relative hidden lg:flex items-center justify-center bg-slate-900 p-12 text-white">
-          <div className="flex items-center gap-4">
-            <Image
-              src="/cognizant-logo.svg"
-              alt="Cognizant"
-              className="h-32 w-auto shrink-0"
-              width={128}
-              height={128}
-            />
+          <div className="flex items-center gap-5">
+            <div
+              aria-hidden="true"
+              className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-3xl font-extrabold tracking-tight text-white shadow-lg"
+            >
+              AMS
+            </div>
             <span className="text-3xl font-bold leading-[1.2] whitespace-nowrap">
-              Cognizant<sup className="text-base align-super">®</sup>
+              AMS
               <br />
-              Agent Economics
+              <span className="text-2xl font-semibold text-slate-300">Agent Economics</span>
             </span>
           </div>
         </div>
