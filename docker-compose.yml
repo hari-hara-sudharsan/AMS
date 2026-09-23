@@ -138,6 +138,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # control-plane owns the Alembic migrations — wait until they have run.
+      control-plane:
+        condition: service_healthy
       # gateway:
       #   condition: service_started
     restart: unless-stopped
@@ -167,6 +170,9 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # control-plane owns the Alembic migrations — wait until they have run.
+      control-plane:
+        condition: service_healthy
       economics:
         condition: service_started
     restart: unless-stopped
@@ -184,6 +190,14 @@ services:
       - MIGRATION_DATABASE_URL=${MIGRATION_DATABASE_URL:-${DATABASE_URL:-postgresql://${POSTGRES_USER:-aep}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aep}}}
       - LITELLM_URL=${LITELLM_URL}
       - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+    # Healthy only after `alembic upgrade head` has run and the API is serving —
+    # economics and action-item-engine gate on this so the schema exists first.
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8003/health', timeout=3).status == 200 else 1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
     depends_on:
       postgres:
         condition: service_healthy
@@ -209,10 +223,21 @@ services:
       - COMPRESSOR_URL=http://compressor:8004
       - KNOWN_FEATURES=${KNOWN_FEATURES:-}
       - KNOWN_PROJECTS=${KNOWN_PROJECTS:-default}
+      # Login: the dashboard authenticates against an `app_user` table. In
+      # production that is an EXTERNAL user store; locally it defaults to the
+      # compose PostgreSQL (seed an account with scripts/seed_local_auth_user.sql).
+      - NEURO_DATABASE_URL=${NEURO_DATABASE_URL:-postgresql://${POSTGRES_USER:-aep}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aep}?sslmode=disable}
+      - NEURO_USERS_TABLE=${NEURO_USERS_TABLE:-app_user}
+      - AUTH_SESSION_SECRET=${AUTH_SESSION_SECRET:-}
     depends_on:
-      - economics
-      - action-item-engine
-      - control-plane
+      postgres:
+        condition: service_healthy
+      economics:
+        condition: service_started
+      action-item-engine:
+        condition: service_started
+      control-plane:
+        condition: service_started
     restart: unless-stopped
  
 volumes:

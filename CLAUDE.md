@@ -80,6 +80,8 @@ uv run --directory services/control-plane alembic -c migrations/alembic.ini upgr
 # --- Docker / data scripts ---
 cp env.docker.example .env                         # then set POSTGRES_PASSWORD (required) + keys; DATABASE_URL derives from POSTGRES_*
 scripts/up.sh                                      # compose orchestrator: start/stop/rebuild/status/logs, waits for health
+docker compose exec -T postgres psql -U aep -d aep -v email='you@example.com' -v password='...' \
+  -f - < scripts/seed_local_auth_user.sql          # one-time: create a dashboard login (local app_user table; prod uses an external store)
 docker compose up -d postgres                      # just PostgreSQL (e.g. as the DB for ./dev.sh services)
 bash scripts/sync-env-example.sh                   # verify env.docker.example covers every ${VAR} in docker-compose.yml
 uv run scripts/clear_db.py --dry-run               # truncate 22 AEP data tables (NOT ingestion_checkpoint); stamps checkpoint so AIE won't regen stale items
