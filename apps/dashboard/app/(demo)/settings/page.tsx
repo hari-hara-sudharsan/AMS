@@ -11,6 +11,7 @@ import SdkHelpModal from '@/components/settings/SdkHelpModal'
 import { RegisterAgentsModal } from '@/components/agents/RegisterAgentsModal'
 import { useProject } from '@/lib/ProjectContext'
 import { PageIntro } from '@/components/ui/PageIntro'
+import { settingsLabelClass, settingsInputClass } from '@/components/settings/settingsStyles'
 
 const TABS = [
   { id: 'controls',       label: 'Controls',       icon: Sliders   },
@@ -59,12 +60,12 @@ export default function SettingsPage() {
 
       {/* Project selector — all settings below are scoped to this project */}
       <div className="mb-6 flex flex-wrap items-center gap-3 bg-white/90 border border-graphite-200/70 rounded-2xl px-4 py-3 shadow-ams-sm">
-        <label htmlFor="settings-project" className="text-xs font-semibold text-slate-600">Project</label>
+        <label htmlFor="settings-project" className={settingsLabelClass}>Project</label>
         <select
           id="settings-project"
           value={projectId}
           onChange={e => setProject(e.target.value)}
-          className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-900 bg-white focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none min-w-56"
+          className={`${settingsInputClass} min-w-56`}
         >
           <option value="">Select a project…</option>
           {projects.map(p => (

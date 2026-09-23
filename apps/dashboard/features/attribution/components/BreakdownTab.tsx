@@ -9,7 +9,9 @@ import { DIM_LABELS, DIM_ORDER, badgeStyle } from '../lib/dimensions';
 import { fmtCpt, fmtInt, fmtMom, fmtTokens, fmtUsd } from '../lib/format';
 import { Heatmap } from './Heatmap';
 import { Empty, Loading } from './Placeholders';
-
+import { Surface } from '@/components/ui/Surface';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { DataTable, DataTablePanel } from '@/components/ui/DataTable';
 export function BreakdownTab({ data, loading, dim, setDim }: {
   data: AttributionBreakdownResponse | null; loading: boolean;
   dim: BreakdownDimension; setDim: (d: BreakdownDimension) => void;
@@ -18,95 +20,120 @@ export function BreakdownTab({ data, loading, dim, setDim }: {
   const rows = data?.dimensions?.[dim] ?? [];
 
   return (
-    <div className="space-y-4">
-      {/* Break-down-by toggle */}
-      <div className="bg-white border border-slate-200 rounded-xl px-4 py-3">
-        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Break down by</p>
+    <div className="space-y-6">
+      <Surface padding="sm">
+        <p className="text-[10px] font-semibold text-graphite-400 uppercase tracking-[0.12em] mb-3">Break down by</p>
         <div className="flex flex-wrap gap-1.5">
           {DIM_ORDER.map(d => (
-            <button key={d} onClick={() => setDim(d)}
-              className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${dim === d ? 'bg-[#2e308e] text-white' : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
+            <button
+              key={d}
+              type="button"
+              onClick={() => setDim(d)}
+              className={[
+                'px-3 py-1.5 rounded-xl text-xs font-medium transition-colors duration-200 ams-focus-ring',
+                dim === d
+                  ? 'bg-graphite-950 text-white shadow-ams-sm'
+                  : 'bg-canvas-100 text-graphite-600 hover:bg-canvas-200/80 hover:text-graphite-900',
+              ].join(' ')}
+            >
               {DIM_LABELS[d]}
             </button>
           ))}
         </div>
-      </div>
+      </Surface>
 
-      {/* Spend table */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-4 py-3">
-          <h3 className="text-sm font-semibold text-slate-800">Spend by {DIM_LABELS[dim]}</h3>
-          <p className="text-xs text-slate-400">Click any row for agent breakdown</p>
-        </div>
-        {loading ? <Loading /> : rows.length === 0 ? <Empty msg={`No ${DIM_LABELS[dim]} tags found for this project and window.`} /> : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="bg-slate-50 text-slate-400 text-[10px] uppercase tracking-wide">
-                  <th className="text-left px-4 py-2 font-medium">Tag Value</th>
-                  <th className="text-right px-4 py-2 font-medium">Spend</th>
-                  <th className="text-left px-4 py-2 font-medium w-40">% of Total</th>
-                  <th className="text-right px-4 py-2 font-medium">Tasks</th>
-                  <th className="text-right px-4 py-2 font-medium">Cost/Task</th>
-                  <th className="text-right px-4 py-2 font-medium">Avg Tokens/Task</th>
-                  <th className="text-right px-4 py-2 font-medium">MoM</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r, i) => {
-                  const badge = badgeStyle(r.badge);
-                  const mom = fmtMom(r.mom_pct);
-                  return (
-                    <tr key={r.tag_value} className={`border-t border-slate-100 ${i % 2 ? 'bg-slate-50/40' : ''}`}>
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-slate-700">{r.tag_value}</span>
-                          {badge && <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${badge.cls}`}>{badge.text}</span>}
+      <DataTablePanel
+        title={`Spend by ${DIM_LABELS[dim]}`}
+        description="Scan spend, share, and unit economics for each tag value."
+      >
+        {loading ? <Loading /> : rows.length === 0 ? (
+          <Empty msg={`No ${DIM_LABELS[dim]} tags found for this project and window.`} />
+        ) : (
+          <DataTable>
+            <thead>
+              <tr>
+                <th className="text-left">Tag value</th>
+                <th className="text-right">Spend</th>
+                <th className="text-left w-40">% of total</th>
+                <th className="text-right">Tasks</th>
+                <th className="text-right">Cost / task</th>
+                <th className="text-right">Avg tokens / task</th>
+                <th className="text-right">MoM</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(r => {
+                const badge = badgeStyle(r.badge);
+                const mom = fmtMom(r.mom_pct);
+                return (
+                  <tr key={r.tag_value}>
+                    <td>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-medium text-graphite-900 truncate">{r.tag_value}</span>
+                        {badge && (
+                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${badge.cls}`}>
+                            {badge.text}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="numeric">{fmtUsd(r.spend_usd)}</td>
+                    <td>
+                      <div className="flex items-center gap-2 min-w-[8rem]">
+                        <div className="flex-1 h-1.5 bg-canvas-200 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-accent-500 rounded-full transition-[width] duration-300"
+                            style={{ width: `${Math.min(r.pct_of_total, 100)}%` }}
+                          />
                         </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-800">{fmtUsd(r.spend_usd)}</td>
-                      <td className="px-4 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div className="h-full bg-blue-500 rounded-full" style={{ width: `${Math.min(r.pct_of_total, 100)}%` }} />
-                          </div>
-                          <span className="text-slate-400 tabular-nums w-10 text-right">{r.pct_of_total.toFixed(1)}%</span>
-                        </div>
-                      </td>
-                      <td className="px-4 py-2.5 text-right text-slate-500 tabular-nums">{fmtInt(r.task_count)}</td>
-                      <td className="px-4 py-2.5 text-right font-mono text-slate-600">{fmtCpt(r.cost_per_task)}</td>
-                      <td className="px-4 py-2.5 text-right text-slate-500 tabular-nums">{fmtTokens(r.avg_tokens_per_task)}</td>
-                      <td className={`px-4 py-2.5 text-right font-medium tabular-nums ${mom.cls}`}>{mom.text}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        <span className="text-caption text-graphite-500 tabular-nums w-10 text-right shrink-0">
+                          {r.pct_of_total.toFixed(1)}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="numeric text-graphite-600">{fmtInt(r.task_count)}</td>
+                    <td className="numeric text-graphite-600">{fmtCpt(r.cost_per_task)}</td>
+                    <td className="numeric text-graphite-600">{fmtTokens(r.avg_tokens_per_task)}</td>
+                    <td className={`numeric font-medium ${mom.cls}`}>{mom.text}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </DataTable>
         )}
-        {data?.truncated && <p className="px-4 py-2 text-[10px] text-amber-500">⚠ 1,000-trace cap hit — values may be approximate</p>}
-      </div>
+        {data?.truncated && (
+          <p className="px-5 py-2 text-caption text-warning-600 border-t border-graphite-100/90">
+            1,000-trace cap hit — values may be approximate
+          </p>
+        )}
+      </DataTablePanel>
 
-      {/* Heatmap */}
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-4 py-3 flex items-start gap-2">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-800">Cross-Dimension Heatmap — Team × Usecase</h3>
-            <p className="text-xs text-slate-400">Which team spends on which task types. Unexpected cells indicate anomalies worth investigating.</p>
-          </div>
-          <div className="ml-auto flex items-center gap-0.5 bg-slate-100 rounded-lg p-0.5">
-            {(['spend', 'cost_task'] as const).map(m => (
-              <button key={m} onClick={() => setMetric(m)}
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium ${metric === m ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500'}`}>
-                {m === 'spend' ? 'Spend' : 'Cost/Task'}
-              </button>
-            ))}
-          </div>
-        </div>
-        {loading ? <Loading /> : !data || data.heatmap.rows.length === 0 ? <Empty msg="No team/usecase tagged traces found." /> : (
-          <Heatmap data={data} metric={metric} />
-        )}
-      </div>
+      <Surface padding="sm" className="overflow-hidden">
+        <SectionHeader
+          title="Cross-dimension heatmap — team × use case"
+          description="Which teams spend on which task types. Unexpected cells may indicate anomalies worth investigating."
+          action={
+            <div className="flex items-center gap-0.5 rounded-xl bg-canvas-100 p-1" role="group" aria-label="Heatmap metric">
+              {(['spend', 'cost_task'] as const).map(m => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setMetric(m)}
+                  aria-pressed={metric === m}
+                  className={[
+                    'px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors ams-focus-ring',
+                    metric === m ? 'bg-white text-graphite-900 shadow-ams-sm' : 'text-graphite-500 hover:text-graphite-800',
+                  ].join(' ')}
+                >
+                  {m === 'spend' ? 'Spend' : 'Cost / task'}
+                </button>
+              ))}
+            </div>
+          }
+          className="mb-4"
+        />
+        {loading ? <Loading /> : data ? <Heatmap data={data} metric={metric} /> : <Empty msg="No heatmap data for this window." />}
+      </Surface>
     </div>
   );
 }

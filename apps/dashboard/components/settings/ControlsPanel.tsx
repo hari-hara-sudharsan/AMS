@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import type { FeatureSettings } from '@/lib/types'
+import { settingsInputClass, toggleThumb, toggleTrack } from './settingsStyles'
 
 interface Props { projectId: string }
 
@@ -15,17 +16,19 @@ function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) =>
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={value}
       onClick={() => onChange(!value)}
-      className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors focus:outline-none ${value ? 'bg-blue-600' : 'bg-slate-200'}`}
+      className={toggleTrack(value)}
     >
-      <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${value ? 'translate-x-6' : 'translate-x-1'}`} />
+      <span className={toggleThumb(value)} />
     </button>
   )
 }
 
 type Msg = { type: 'success' | 'error'; text: string }
 
-const inputCls = 'rounded-lg border border-slate-200 px-3 py-1.5 text-sm text-slate-900 bg-white focus:border-blue-400 focus:ring-1 focus:ring-blue-400 outline-none'
+const inputCls = settingsInputClass
 
 export default function ControlsPanel({ projectId }: Props) {
   // Cache is enrolled per (project, feature), so it needs its own feature field.

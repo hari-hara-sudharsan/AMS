@@ -10,6 +10,7 @@ import {
   Zap,
   Bot,
   Settings,
+  Shield,
   FlaskConical,
   Menu,
   X,
@@ -45,7 +46,10 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
-const SETTINGS: NavItem = { path: '/settings', label: 'Settings', icon: Settings };
+const SYSTEM_NAV: NavItem[] = [
+  { path: '/governance', label: 'Governance', icon: Shield },
+  { path: '/settings', label: 'Settings', icon: Settings },
+];
 
 function NavLink({
   item,
@@ -97,6 +101,13 @@ export default function DemoShell({ children }: { children: React.ReactNode }) {
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : '';
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [mobileOpen]);
 
   const isActive = (path: string) =>
@@ -155,11 +166,14 @@ export default function DemoShell({ children }: { children: React.ReactNode }) {
         <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-graphite-400">
           System
         </p>
-        <NavLink
-          item={SETTINGS}
-          isActive={isActive(SETTINGS.path)}
-          onNavigate={() => setMobileOpen(false)}
-        />
+        {SYSTEM_NAV.map((item) => (
+          <NavLink
+            key={item.path}
+            item={item}
+            isActive={isActive(item.path)}
+            onNavigate={() => setMobileOpen(false)}
+          />
+        ))}
       </div>
     </div>
   );

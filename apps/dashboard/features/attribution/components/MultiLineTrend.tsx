@@ -4,10 +4,12 @@
  * Multi-series line trend with a stable colour ramp.
  */
 
-export const TREND_COLORS = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#0ea5e9'];
+import { CHART_PALETTE, CHART_GRID_STROKE, CHART_AXIS_FILL } from '@/lib/chartTheme';
+
+export const TREND_COLORS = [...CHART_PALETTE];
 export function MultiLineTrend({ dates, series }: { dates: string[]; series: { name: string; values: number[] }[] }) {
   if (dates.length === 0 || series.length === 0)
-    return <p className="text-xs text-slate-400 text-center py-10">No data</p>;
+    return <p className="text-body-sm text-graphite-500 text-center py-10">No data</p>;
 
   const w = 640, h = 200, padL = 30, padR = 16, padT = 10, padB = 22;
   const plotW = w - padL - padR, plotH = h - padT - padB;
@@ -35,8 +37,8 @@ export function MultiLineTrend({ dates, series }: { dates: string[]; series: { n
     <svg viewBox={`0 0 ${w} ${h}`} className="w-full" style={{ maxHeight: 220 }}>
       {ticks.map(g => (
         <g key={g}>
-          <line x1={padL} x2={w - padR} y1={y(g)} y2={y(g)} stroke="#f1f5f9" strokeWidth={1} />
-          <text x={padL - 4} y={y(g) + 3} textAnchor="end" fill="#cbd5e1" style={{ fontSize: 9 }}>{g}%</text>
+          <line x1={padL} x2={w - padR} y1={y(g)} y2={y(g)} stroke={CHART_GRID_STROKE} strokeWidth={1} />
+          <text x={padL - 4} y={y(g) + 3} textAnchor="end" fill={CHART_AXIS_FILL} style={{ fontSize: 9 }}>{g}%</text>
         </g>
       ))}
       {series.map((s, si) => {

@@ -5,6 +5,7 @@ import {
   ComposedChart, Area, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
 } from 'recharts'
 import { fmt, fmtTokens, fmtUsd3 } from '@/lib/format'
+import { CHART_PALETTE, rechartsCartesianGrid } from '@/lib/chartTheme'
 import { tierForModel } from '@/lib/model-tiers'
 
 interface ModelUsagePoint { ts: string; cost: number; tokens: number; calls: number; latencyP95: number }
@@ -33,7 +34,7 @@ const TABS: MetricDef[] = [
   { key: 'cost-tier', label: 'Cost by tier', field: 'cost', mode: 'sum', unit: 'cost', groupByTier: true },
 ]
 
-const PALETTE = ['#6366f1', '#06b6d4', '#f97316', '#a855f7', '#22c55e', '#ef4444', '#eab308', '#0ea5e9']
+const PALETTE = [...CHART_PALETTE]
 const OTHER_COLOR = '#94a3b8'
 const TIER_COLOR: Record<string, string> = { frontier: '#f97316', mid: '#3b82f6', oss: '#22c55e' }
 // Show only the top models by cost as their own series/chips; everything else
@@ -326,7 +327,7 @@ export function ModelUsageChart({ data, isLoading }: { data: ModelUsageResponse 
                     </linearGradient>
                   ))}
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                <CartesianGrid {...rechartsCartesianGrid} />
                 <XAxis dataKey="ts" tickFormatter={(d: string) => d.slice(5)} tick={{ fontSize: 10, fill: '#94a3b8' }} tickLine={false} axisLine={false} dy={4} />
                 <YAxis
                   width={44}

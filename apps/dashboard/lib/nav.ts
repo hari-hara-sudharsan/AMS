@@ -7,6 +7,7 @@ export const ROUTE_TITLES: Record<string, string> = {
   '/playground': 'Playground',
   '/agents': 'Agents',
   '/settings': 'Settings',
+  '/governance': 'Governance',
 }
 
 export function titleForPath(pathname: string): string {
