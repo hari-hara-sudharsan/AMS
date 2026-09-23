@@ -8,6 +8,8 @@ const buildCpus = Math.max(1, Math.min(2, (os.cpus()?.length ?? 4) - 2))
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Ensure login route can load pg/bcryptjs in the standalone Docker image (all platforms).
+  serverExternalPackages: ['pg', 'bcryptjs'],
   outputFileTracingRoot: path.join(__dirname, '../../'),
   // These demo pages are client components that fetch live data in the browser;
   // their prerender is heavy (Recharts) and slow under bounded CPU. Give the

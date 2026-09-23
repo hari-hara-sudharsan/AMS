@@ -229,6 +229,8 @@ services:
       - NEURO_DATABASE_URL=${NEURO_DATABASE_URL:-postgresql://${POSTGRES_USER:-aep}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aep}?sslmode=disable}
       - NEURO_USERS_TABLE=${NEURO_USERS_TABLE:-app_user}
       - AUTH_SESSION_SECRET=${AUTH_SESSION_SECRET:-}
+      # Dashboard rewrites localhost → postgres in NEURO_DATABASE_URL when this is set.
+      - AMS_COMPOSE_STACK=1
     depends_on:
       postgres:
         condition: service_healthy

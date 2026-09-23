@@ -32,7 +32,8 @@ export async function POST(request: NextRequest) {
   try {
     user = await verifyCredentials(email, password)
   } catch (err) {
-    console.error('[auth] login error:', (err as Error).message)
+    const e = err as Error & { code?: string }
+    console.error('[auth] login error:', e.message, e.code ? `code=${e.code}` : '')
     return NextResponse.json({ error: 'Authentication service unavailable' }, { status: 503 })
   }
 
