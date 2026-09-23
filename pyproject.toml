@@ -1,0 +1,40 @@
+[project]
+name = "agent-economics-platform"
+version = "0.1.0"
+description = "Agent Economics Platform — monorepo workspace root"
+requires-python = ">=3.10"
+dependencies = [
+    "ae",
+    "litellm[proxy]>=1.89.1",
+    "prisma>=0.15.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+ae = { workspace = true }
+
+[tool.uv.workspace]
+members = [
+    "packages/*",
+    "services/*"
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["packages/ae-sdk/tests"]
+pythonpath = ["packages/ae-sdk"]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.3.0",
+    "jupyterlab>=4.5.8",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.4.0",
+    "pyyaml>=6.0",
+]
+
+[tool.setuptools]
+packages = []

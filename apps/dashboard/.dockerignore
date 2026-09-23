@@ -1,0 +1,16 @@
+# Build-context excludes for the dashboard image (az acr build / docker build).
+# Without this, .next (~200MB) + node_modules are uploaded as context and the
+# multi-stage build reinstalls/rebuilds them anyway.
+node_modules
+.next
+.git
+.env
+.env.*
+npm-debug.log*
+*.log
+.DS_Store
+coverage
+__tests__
+*.tsbuildinfo
+.vscode
+.idea

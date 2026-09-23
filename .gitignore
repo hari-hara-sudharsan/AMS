@@ -1,0 +1,72 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+.secrets/
+*.local.*
+.demo-virtual-key
+
+# Generated CA bundles (corporate TLS / Zscaler fix)
+**/.certs/
+
+# Temporary scratch / test scripts
+.tmp/
+
+# Database backups (pg_dump archives — may contain PII/secrets, never commit)
+backups/
+*.dump
+*.sql.gz
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+
+
+# uv
+uv.lock
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Jupyter
+.ipynb_checkpoints/
+notebooks/.ipynb_checkpoints/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# GSD worktrees (ephemeral, not project files)
+.claude/worktrees/
+
+# Dashboard JS dependencies
+**/node_modules/
+**/.next/
+.dev-logs
+.dev-pids
+node_modules/
+
+# TypeScript / build caches
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# Build / lint scratch logs
+*.log
+# local dev/live-test scaffolding (env, launchers, playwright, logs) - never commit
+.dev-test*

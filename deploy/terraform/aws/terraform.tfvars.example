@@ -1,0 +1,80 @@
+# Copy to `terraform.tfvars` and fill in. NEVER commit real secrets.
+# terraform.tfvars is gitignored by the .gitignore in this folder.
+
+# --- Core -------------------------------------------------------------------
+region      = "us-east-1"
+name_prefix = "aep"
+environment = "prod"
+
+# --- External ECR registry (REQUIRED) --------------------------------------
+ecr_repository_url = "123456789012.dkr.ecr.us-east-1.amazonaws.com"
+
+# --- Images (override with concrete tags for a clean spin-up) ---------------
+gateway_image             = "aep/gateway:v10"
+model_hub_image           = "aep/model-hub:v2"
+dashboard_image           = "aep-dashboard:latest"
+economics_image           = "aep/economics:latest"
+action_item_engine_image  = "aep/action-item-engine:latest"
+control_plane_image       = "aep/control-plane:latest"
+
+# --- CI/CD (CodeBuild) -------------------------------------------------------
+# See README.md's known-gaps #1: the shared CodeStar Connection this creates
+# needs a ONE-TIME manual authorization click in the AWS Console before any
+# of the 6 CodeBuild projects can run a build.
+enable_cicd        = true
+github_repository  = "CTS-Retail-Intern-25/agent-economics-platform"
+deploy_branch      = "release/production"
+
+# --- App secrets seeded to Secrets Manager (general-purpose, out-of-band) --
+# app_secrets = {
+#   "LITELLM-MASTER-KEY"    = "sk-..."
+#   "DATABASE-URL"          = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "LANGFUSE-PUBLIC-KEY"   = "pk-lf-..."
+#   "LANGFUSE-SECRET-KEY"   = "sk-lf-..."
+#   "LANGFUSE-HOST"         = "https://us.cloud.langfuse.com"
+#   "GEMINI-API-KEY"        = "..."
+# }
+
+# --- ECS container runtime config (REQUIRED for each service to come up
+# configured — without these they deploy with NO env vars/secrets at all).
+# Keys are lowercase-hyphenated; the module upper-cases them into the
+# container's env var name.
+# gateway_secrets = {
+#   "litellm-master-key" = "sk-..."   # -> LITELLM_MASTER_KEY
+#   "database-url"       = "postgresql://...:5432/litellm_aep?ssl=require"
+# }
+# model_hub_secrets = {
+#   "litellm-master-key" = "sk-..."   # -> LITELLM_MASTER_KEY
+# }
+# dashboard_secrets = {
+#   "neuro-database-url"  = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "auth-session-secret" = "..."
+# }
+# economics_secrets = {
+#   "database-url"         = "postgresql://...:5432/litellm_aep?ssl=require"   # -> DATABASE_URL
+#   "database-pooler-url"  = "postgresql://...:6432/litellm_aep?ssl=require"   # -> DATABASE_POOLER_URL (optional)
+#   "langfuse-public-key"  = "pk-lf-..."                                       # -> LANGFUSE_PUBLIC_KEY
+#   "langfuse-secret-key"  = "sk-lf-..."                                       # -> LANGFUSE_SECRET_KEY
+# }
+# economics_env = {
+#   "LANGFUSE_HOST" = "https://us.cloud.langfuse.com"
+# }
+# action_item_engine_secrets = {
+#   "database-url"        = "postgresql://...:5432/litellm_aep?ssl=require"   # -> DATABASE_URL
+#   "litellm-master-key"  = "sk-..."                                          # -> LITELLM_MASTER_KEY
+#   "langfuse-public-key" = "pk-lf-..."                                       # -> LANGFUSE_PUBLIC_KEY
+#   "langfuse-secret-key" = "sk-lf-..."                                       # -> LANGFUSE_SECRET_KEY
+# }
+# action_item_engine_env = {
+#   # Do NOT set ECONOMICS_SERVICE_URL here — it's wired automatically to
+#   # economics' internal Cloud Map address by modules/containers.
+#   "LITELLM_URL" = "http://<gateway-alb-dns-name>"
+# }
+# control_plane_secrets = {
+#   "database-url"       = "postgresql://...:5432/litellm_aep?ssl=require"   # -> DATABASE_URL
+#   "litellm-master-key" = "sk-..."                                          # -> LITELLM_MASTER_KEY
+# }
+# control_plane_env = {
+#   "LITELLM_URL"                 = "http://<gateway-alb-dns-name>"
+#   "RUN_MIGRATIONS_ON_STARTUP"   = "true"
+# }

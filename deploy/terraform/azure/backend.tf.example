@@ -1,0 +1,19 @@
+# Rename this file to `backend.tf` to store state remotely in Azure (recommended
+# for any shared/prod use). Create the storage account + container first:
+#
+#   az group create -n tfstate-rg -l eastus
+#   az storage account create -n aeptfstate<unique> -g tfstate-rg -l eastus \
+#       --sku Standard_LRS --min-tls-version TLS1_2 --allow-blob-public-access false
+#   az storage container create -n tfstate --account-name aeptfstate<unique>
+#
+# Then `terraform init` will migrate local state into the blob.
+
+terraform {
+  backend "azurerm" {
+    resource_group_name  = "tfstate-rg"
+    storage_account_name = "aeptfstateCHANGEME"
+    container_name       = "tfstate"
+    key                  = "aep.prod.tfstate"
+    use_azuread_auth     = true
+  }
+}

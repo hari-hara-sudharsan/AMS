@@ -1,0 +1,15 @@
+[project]
+name = "aep-patient-care-agent-adk"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "ae",
+    "python-dotenv>=1.0.0",
+    "google-adk>=1.0",
+    "litellm",
+    "openai",
+    "httpx",
+]
+
+[tool.uv.sources]
+ae = { workspace = true }

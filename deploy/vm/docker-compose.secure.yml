@@ -1,0 +1,210 @@
+# docker-compose.secure.yml — production compose for the hardened VM.
+#
+# Differences from the dev docker-compose.yml at the repo root:
+#   * Images are BUILT ON THE VM from the checked-out source (no registry) —
+#     deploy.sh git-checks-out the requested ref, then `docker compose build`.
+#   * Backend services use `expose` (internal bridge network only) — NOTHING is
+#     published to the host, so the VM has no listening service port on 0.0.0.0
+#     except the frontend. This is what keeps Prisma Cloud clean.
+#   * Only `dashboard` publishes 3000; the nsg-app rule limits who can reach it
+#     (Application Gateway subnet only).
+#   * Hardening: non-root where possible, no-new-privileges, cap_drop, read-only
+#     rootfs with explicit tmpfs, resource limits, log rotation.
+#
+# Build contexts below are repo-root-relative; deploy.sh runs compose with
+#   --project-directory /opt/aep  so ./services/... resolves from the repo root.
+#
+# Secrets come from /opt/aep/.env, which deploy.sh renders from Key Vault at boot
+# (never baked into an image, never committed).
+ 
+x-hardening: &hardening
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+ 
+networks:
+  aep-internal:
+    driver: bridge
+ 
+services:
+ 
+  valkey:
+    <<: *hardening
+    image: valkey/valkey:8.1-alpine
+    networks: [aep-internal]
+    expose:
+      - "6379"
+    # valkey's entrypoint starts as root then drops to the valkey user, which
+    # needs SETUID/SETGID/SETPCAP — re-add them on top of the cap_drop: ALL.
+    cap_add:
+      - SETUID
+      - SETGID
+      - SETPCAP
+    volumes:
+      - valkey_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+ 
+  opa:
+    <<: *hardening
+    image: openpolicyagent/opa:1.17.1
+    networks: [aep-internal]
+    expose:
+      - "8181"
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      - "/policies"
+      - "/data/aep.json"
+    volumes:
+      - ./deploy/opa/policies:/policies:ro
+      - ./deploy/opa/data:/data:ro
+    read_only: true
+ 
+  compressor:
+    <<: *hardening
+    build:
+      context: ./services/compressor
+      dockerfile: Dockerfile
+    networks: [aep-internal]
+    expose:
+      - "8004"
+    # Bound to the VM's static private IP so the dashboard Container App (in the
+    # VNet-integrated ACA env, snet-aca) can reach it; nsg-app restricts the source.
+    ports:
+      - "${VM_PRIVATE_IP:-10.20.2.4}:8004:8004"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.1-flash-lite}
+      # LLM compression fallback (when LLMLingua-2 is unavailable) routes through
+      # the LiteLLM gateway. Default to the low tier (Azure gpt-5.6-luna) instead
+      # of a hard-coded Gemini model so it inherits the gateway's provider routing.
+      - COMPRESS_MODEL=${COMPRESS_MODEL:-tier-low}
+      - LITELLM_URL=${LITELLM_URL:-http://localhost:4000}
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY:-}
+    mem_limit: 2g
+    pids_limit: 256
+ 
+  economics:
+    <<: *hardening
+    build:
+      context: ./services/economics
+      dockerfile: Dockerfile
+    networks: [aep-internal]
+    expose:
+      - "8001"
+    ports:
+      - "${VM_PRIVATE_IP:-10.20.2.4}:8001:8001"
+    environment:
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=${LANGFUSE_HOST}
+      - DATABASE_URL=${DATABASE_URL}
+      # Sandbox/demo project keys dropped from every metric + attribution.
+      - AEP_EXCLUDED_PROJECT_KEYS=${AEP_EXCLUDED_PROJECT_KEYS:-}
+      # roi_worker.py calls the gateway directly to LLM-judge agent ROI
+      # baselines -- economics never needed outbound gateway access before it.
+      - LITELLM_URL=${LITELLM_URL}
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+    depends_on:
+      # Start after control-plane so its `alembic upgrade head` has a head start
+      # creating the read-model tables (llm_call_facts, metrics_sync_state, …).
+      # This only orders container START, not migration completion — the
+      # economics refresh loop additionally retries with short backoff so a
+      # cold-start race can never leave the dashboard empty for long.
+      control-plane:
+        condition: service_started
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 1g
+    pids_limit: 256
+ 
+  action-item-engine:
+    <<: *hardening
+    build:
+      context: ./services/action-item-engine
+      dockerfile: Dockerfile
+    networks: [aep-internal]
+    expose:
+      - "8002"
+    ports:
+      - "${VM_PRIVATE_IP:-10.20.2.4}:8002:8002"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=${LANGFUSE_HOST}
+      - AEP_CONTROL_PLANE_KEY=${AEP_CONTROL_PLANE_KEY}
+      - AEP_API_KEY=${AEP_API_KEY}
+      - ECONOMICS_SERVICE_URL=${ECONOMICS_SERVICE_URL:-http://economics:8001}
+      - COMPRESSOR_URL=${COMPRESSOR_URL:-https://aep-model-hub.jollyisland-d470c55e.eastus.azurecontainerapps.io/models/llmlingua2}
+      - CONTROL_PLANE_URL=${CONTROL_PLANE_URL:-http://control-plane:8003}
+      - LITELLM_URL=${LITELLM_URL}
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+      - AEP_EVAL_JUDGE_MODEL=${AEP_EVAL_JUDGE_MODEL:-tier-mid}
+      - ACTIVE_PROJECT_IDS=${ACTIVE_PROJECT_IDS:-}
+      - ACTIVE_FEATURES=${ACTIVE_FEATURES:-}
+      - RULE_EVAL_INTERVAL_SECONDS=${RULE_EVAL_INTERVAL_SECONDS:-3600}
+      - MODEL_DOWNGRADE_MIN_OBS=${MODEL_DOWNGRADE_MIN_OBS:-5}
+      - FRONTIER_MODEL_SHARE_THRESHOLD=${FRONTIER_MODEL_SHARE_THRESHOLD:-0.3}
+      - MIN_SAVINGS_USD_YR=${MIN_SAVINGS_USD_YR:-1}
+      # Sandbox/demo project keys excluded from rule evaluation + action items.
+      - AEP_EXCLUDED_PROJECT_KEYS=${AEP_EXCLUDED_PROJECT_KEYS:-}
+    depends_on:
+      economics:
+        condition: service_started
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 1g
+    pids_limit: 256
+ 
+  control-plane:
+    <<: *hardening
+    build:
+      context: ./services/control-plane
+      dockerfile: Dockerfile
+    networks: [aep-internal]
+    expose:
+      - "8003"
+    ports:
+      - "${VM_PRIVATE_IP:-10.20.2.4}:8003:8003"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      # Alembic runs against the direct 5432 port (session mode), not PgBouncer.
+      - MIGRATION_DATABASE_URL=${MIGRATION_DATABASE_URL}
+      - LITELLM_URL=${LITELLM_URL}
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+      - AEP_API_KEY=${AEP_API_KEY}
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 1g
+    pids_limit: 256
+ 
+  # ── Frontend ──────────────────────────────────────────────────────────────
+  # The dashboard now runs as an Azure Container App (VNet-integrated env
+  # aep-aca-env), built+pushed to cneplatformacr by deploy.sh and rolled via
+  # `az containerapp update`. It reaches these backends over the VNet through the
+  # host-bound ports (VM_PRIVATE_IP:8001-8004), allowed by nsg-app rule
+  # allow-aca-to-backends. It is intentionally NOT a service here.
+ 
+volumes:
+  valkey_data:
+ 
+ 

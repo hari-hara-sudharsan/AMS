@@ -1,0 +1,7 @@
+variable "name_prefix" { type = string }
+variable "region" { type = string }
+variable "vpc_cidr" { type = string }
+variable "subnet_cidrs" { type = map(string) }
+variable "public_subnet_cidrs" { type = map(string) }
+variable "availability_zones" { type = list(string) }
+variable "tags" { type = map(string) }

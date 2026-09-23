@@ -1,0 +1,26 @@
+# AEP gateway service (custom LiteLLM proxy image) — OCI DevOps Build
+# Pipeline BUILD stage spec. Referenced by
+# ../../../terraform/oci/modules/cicd/main.tf's
+# oci_devops_build_pipeline_stage.gateway (build_spec_file =
+# "deploy/ci/oci/gateway/build_spec.yaml"). See economics' build_spec.yaml
+# sibling for the schema/OCIR-auth caveats — same here.
+version: 0.1
+component: build
+timeoutInSeconds: 1200
+shell: bash
+
+steps:
+  - type: Command
+    name: "Build gateway image"
+    command: |
+      docker build -t "$IMAGE_URL" services/gateway
+
+  - type: Command
+    name: "Push gateway image to OCIR"
+    command: |
+      docker push "$IMAGE_URL"
+
+outputArtifacts:
+  - name: gateway-image
+    type: DOCKER_IMAGE
+    location: ${IMAGE_URL}

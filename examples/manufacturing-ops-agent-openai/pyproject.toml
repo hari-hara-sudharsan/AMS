@@ -1,0 +1,14 @@
+[project]
+name = "aep-manufacturing-ops-agent-openai"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "ae",
+    "python-dotenv>=1.0.0",
+    "langgraph>=0.2",
+    "langchain-openai>=0.2",
+    "httpx",
+]
+
+[tool.uv.sources]
+ae = { workspace = true }

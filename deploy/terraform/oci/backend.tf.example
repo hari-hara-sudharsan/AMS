@@ -1,0 +1,24 @@
+# Rename this file to `backend.tf` to store state remotely in an OCI Object
+# Storage bucket (recommended for any shared/prod use; Terraform's S3-
+# compatible backend works against OCI Object Storage's S3-compat endpoint).
+# Create the bucket + a customer secret key first:
+#
+#   oci os bucket create --compartment-id <compartment_ocid> --name aep-tfstate
+#   oci iam customer-secret-key create --user-id <user_ocid> --display-name aep-tfstate-key
+#
+# Then `terraform init` will migrate local state into the bucket.
+
+terraform {
+  backend "s3" {
+    bucket                      = "aep-tfstate"
+    key                         = "aep.prod.tfstate"
+    region                      = "us-ashburn-1"
+    endpoints = {
+      s3 = "https://CHANGEME-namespace.compat.objectstorage.us-ashburn-1.oraclecloud.com"
+    }
+    skip_region_validation      = true
+    skip_credentials_validation = true
+    skip_metadata_api_check     = true
+    force_path_style            = true
+  }
+}

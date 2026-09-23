@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "aep-memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"],
+      "env": {
+        "MEMORY_FILE_PATH": "knowledge/memory/graph.json"
+      }
+    }
+  }
+}

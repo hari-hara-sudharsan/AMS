@@ -1,0 +1,3 @@
+azure-functions
+azure-identity>=1.17
+azure-mgmt-compute>=31.0

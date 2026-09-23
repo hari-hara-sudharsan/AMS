@@ -1,0 +1,81 @@
+# Copy to `terraform.tfvars` and fill in. NEVER commit real secrets.
+# terraform.tfvars is gitignored by the .gitignore in this folder.
+
+# --- Core -------------------------------------------------------------------
+project_id  = "your-gcp-project-id"
+region      = "us-east1"
+name_prefix = "aep"
+environment = "prod"
+
+# --- External Artifact Registry (REQUIRED) ----------------------------------
+artifact_registry_url = "us-east1-docker.pkg.dev/your-gcp-project-id/aep-repo"
+
+# --- Images (override with concrete tags once modules/cicd has built one) ---
+gateway_image             = "aep/gateway:v10"
+model_hub_image           = "aep/model-hub:v2"
+dashboard_image           = "aep-dashboard:latest"
+economics_image           = "aep/economics:latest"
+action_item_engine_image  = "aep/action-item-engine:latest"
+control_plane_image       = "aep/control-plane:latest"
+
+# --- CI/CD (Cloud Build) -----------------------------------------------------
+repo_https_url = "https://github.com/CTS-Retail-Intern-25/agent-economics-platform.git"
+deploy_branch  = "release/production"
+
+# REQUIRED — GitHub PAT (classic, `repo` scope) to bootstrap the Cloud Build
+# GitHub connection. NEVER commit the real value.
+# github_pat = "ghp_..."
+
+# Leave unset on first apply. After applying, visit the console URL in the
+# `cicd_github_connection_installation_uri` output to install/authorize the
+# "Google Cloud Build" GitHub App on this repo (one-time, manual — Terraform
+# cannot complete this handshake). Then set the installation ID GCP assigns
+# here and re-apply.
+# github_app_installation_id = 12345678
+
+# --- App secrets seeded to Secret Manager (for out-of-band consumption) -----
+# app_secrets = {
+#   "LITELLM-MASTER-KEY"    = "sk-..."
+#   "DATABASE-URL"          = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "LANGFUSE-PUBLIC-KEY"   = "pk-lf-..."
+#   "LANGFUSE-SECRET-KEY"   = "sk-lf-..."
+#   "LANGFUSE-HOST"         = "https://us.cloud.langfuse.com"
+#   "GEMINI-API-KEY"        = "..."
+# }
+
+# --- Cloud Run runtime config (REQUIRED for services to come up configured
+# — without these they deploy with NO env vars/secrets at all). Keys are
+# lowercase-hyphenated; the module upper-cases them into the container's env
+# var name.
+# gateway_secrets = {
+#   "litellm-master-key" = "sk-..."   # -> LITELLM_MASTER_KEY
+#   "database-url"       = "postgresql://...:5432/litellm_aep?ssl=require"
+# }
+# dashboard_secrets = {
+#   "neuro-database-url"  = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "auth-session-secret" = "..."
+# }
+# model_hub_secrets = {
+#   "litellm-master-key" = "sk-..."   # -> LITELLM_MASTER_KEY
+# }
+# economics_secrets = {
+#   "database-url"         = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "database-pooler-url"  = "postgresql://...:6432/litellm_aep?ssl=require" # optional
+#   "langfuse-public-key"  = "pk-lf-..."
+#   "langfuse-secret-key"  = "sk-lf-..."
+# }
+# economics_env = {
+#   LANGFUSE_HOST = "https://us.cloud.langfuse.com"
+# }
+# action_item_engine_secrets = {
+#   "litellm-master-key"  = "sk-..."
+#   "langfuse-public-key" = "pk-lf-..."
+#   "langfuse-secret-key" = "sk-lf-..."
+# }
+# control_plane_secrets = {
+#   "database-url"        = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "litellm-master-key"  = "sk-..."
+# }
+# control_plane_env = {
+#   RUN_MIGRATIONS_ON_STARTUP = "true"
+# }

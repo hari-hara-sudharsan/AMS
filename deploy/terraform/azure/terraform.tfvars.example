@@ -1,0 +1,85 @@
+# Copy to `terraform.tfvars` and fill in. NEVER commit real secrets.
+# terraform.tfvars is gitignored by the .gitignore in this folder.
+
+# --- Core -------------------------------------------------------------------
+subscription_id     = "5abba827-2909-42b3-9526-76435cb101e9"
+location            = "eastus"
+resource_group_name = "agent-economics"   # use e.g. "agent-economics-dev" for a copy
+name_prefix         = "aep"
+environment         = "prod"
+
+# --- Images (override with concrete tags for a clean spin-up; modules/cicd
+# pushes new tags of the form <image>:{{.Run.ID}} and <image>:latest on every
+# build — bump these to a concrete run ID for a reproducible apply) ----------
+gateway_image             = "aep/gateway:v10"
+model_hub_image           = "aep/model-hub:v2"
+dashboard_image           = "aep-dashboard:latest"
+economics_image           = "aep/economics:latest"
+action_item_engine_image  = "aep/action-item-engine:latest"
+control_plane_image       = "aep/control-plane:latest"
+
+# --- Application Gateway WAF (optional; fronts the dashboard by FQDN) -------
+enable_app_gateway = true
+frontend_dns_label = "agent-economics-dashboard"
+
+# --- CI/CD (ACR Tasks) — REQUIRED for modules/cicd -------------------------
+github_repo_url = "https://github.com/CTS-Retail-Intern-25/agent-economics-platform.git"
+deploy_branch   = "main"
+# github_pat_token = "ghp_..."   # REQUIRED, no default. Pass via -var-file/CI, never commit.
+
+# --- Key Vault secrets (seed) ----------------------------------------------
+# Pass real values via `-var-file=secrets.auto.tfvars` (gitignored) or env vars
+# TF_VAR_kv_secrets. This seeds the Key Vault ONLY — it is a general-purpose
+# secrets store now that there's no VM to read it at deploy time; Container
+# Apps get their config via the *_secrets variables below instead, wired as
+# Terraform-managed container secrets.
+kv_secrets = {
+  # "LITELLM-MASTER-KEY"    = "sk-..."
+  # "LANGFUSE-PUBLIC-KEY"   = "pk-lf-..."
+  # "LANGFUSE-SECRET-KEY"   = "sk-lf-..."
+  # "LANGFUSE-HOST"         = "https://us.cloud.langfuse.com"
+  # "DATABASE-URL"          = "postgresql://...:6432/litellm_aep?ssl=require"
+}
+
+# --- Container Apps runtime config (REQUIRED for the apps to actually come up
+# configured — without these they deploy with NO env vars or secrets at all).
+# Keys are lowercase-hyphenated; the module upper-cases them into the
+# container's env var name, e.g. "litellm-master-key" -> LITELLM_MASTER_KEY.
+# gateway_secrets = {
+#   "litellm-master-key"  = "sk-..."
+#   "database-url"        = "postgresql://...:6432/litellm_aep?ssl=require"
+#   "langfuse-public-key" = "pk-lf-..."
+#   "langfuse-secret-key" = "sk-lf-..."
+#   "langfuse-host"       = "https://us.cloud.langfuse.com"
+#   "gemini-api-key"      = "..."
+# }
+# model_hub_secrets = {
+#   "litellm-master-key" = "sk-..."
+# }
+# dashboard_secrets = {
+#   "neuro-database-url"  = "postgresql://...:6432/litellm_aep?ssl=require"  # exact key, not free-form
+#   "auth-session-secret" = "..."
+# }
+# economics_secrets = {
+#   "database-url"         = "postgresql://...:6432/litellm_aep?ssl=require"
+#   "database-pooler-url"  = "postgresql://...:6432/litellm_aep?ssl=require"  # optional
+#   "langfuse-public-key"  = "pk-lf-..."
+#   "langfuse-secret-key"  = "sk-lf-..."
+# }
+# economics_env = {
+#   "LANGFUSE_HOST" = "https://us.cloud.langfuse.com"  # optional
+# }
+# action_item_engine_secrets = {
+#   "database-url"        = "postgresql://...:6432/litellm_aep?ssl=require"
+#   "litellm-master-key"  = "sk-..."
+#   "langfuse-public-key" = "pk-lf-..."
+#   "langfuse-secret-key" = "sk-lf-..."
+# }
+# # ECONOMICS_SERVICE_URL and LITELLM_URL are auto-derived; no action_item_engine_env needed by default.
+# control_plane_secrets = {
+#   "database-url"       = "postgresql://...:6432/litellm_aep?ssl=require"
+#   "litellm-master-key" = "sk-..."
+# }
+# control_plane_env = {
+#   "RUN_MIGRATIONS_ON_STARTUP" = "true"
+# }

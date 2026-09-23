@@ -1,0 +1,207 @@
+services:
+ 
+  # ── Infrastructure ────────────────────────────────────────────────────────
+ 
+  # Postgres is a managed Azure service — not run here.
+  # postgres:
+  #   image: postgres:17-alpine
+  #   environment:
+  #     POSTGRES_USER: aep
+  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  #     POSTGRES_DB: aep
+  #   volumes:
+  #     - postgres_data:/var/lib/postgresql/data
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U aep -d aep"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 10
+  #   restart: unless-stopped
+ 
+  valkey:
+    image: valkey/valkey:8.1-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+ 
+  # ── OPA policy sidecar ───────────────────────────────────────────────────
+  # Rego policies in deploy/opa/policies/; data bundle in deploy/opa/data/
+  # Control Plane can push per-project limit overrides via PUT /v1/data/aep/limits
+ 
+  opa:
+    # Static-only image — no shell, wget, or curl available for in-container healthcheck.
+    # Health is verified externally via OPA's HTTP /health endpoint after compose up.
+    image: openpolicyagent/opa:1.17.1
+    ports:
+      - "8181:8181"
+    command:
+      - "run"
+      - "--server"
+      - "--addr=0.0.0.0:8181"
+      # OPA loads all positional file args (policies + data).
+      - "/policies"
+      - "/data/aep.json"
+    volumes:
+      - ./deploy/opa/policies:/policies:ro
+      - ./deploy/opa/data:/data:ro
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+ 
+  # ── Gateway (LiteLLM + AEP hooks) ─────────────────────────────────────────
+  # LiteLLM is already hosted on litellm-proxy-vm (10.90.1.6:4000).
+  # Not run here — services reach it via LITELLM_URL. Uncomment to host locally.
+  # Build context is repo root so COPY services/gateway/ works inside Dockerfile
+ 
+  # gateway:
+  #   build:
+  #     context: .
+  #     dockerfile: services/gateway/Dockerfile
+  #   ports:
+  #     - "4000:4000"
+  #   environment:
+  #     - OPENAI_API_KEY=${OPENAI_API_KEY}
+  #     - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+  #     - DATABASE_URL=${DATABASE_URL}
+  #     - REDIS_URL=${REDIS_URL}
+  #     - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+  #     - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+  #     - LANGFUSE_HOST=${LANGFUSE_HOST}
+  #     - COMPRESSOR_URL=http://compressor:8004
+  #     - ROUTELLM_URL=http://routellm:5000
+  #     - OPA_URL=http://opa:8181
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #     valkey:
+  #       condition: service_healthy
+  #     opa:
+  #       condition: service_started
+  #   restart: unless-stopped
+ 
+  # ── Compressor sidecar (LLMLingua-2) ─────────────────────────────────────
+ 
+  compressor:
+    build:
+      context: ./services/compressor
+      dockerfile: Dockerfile
+    ports:
+      - "8004:8004"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GEMINI_MODEL=${GEMINI_MODEL:-gemini-3.1-flash-lite}
+    restart: unless-stopped
+ 
+  # ── RouteLLM sidecar (learned router) ────────────────────────────────────
+  # No official Docker image — build from source.
+  # Gateway fails open to tier-frontier if this service is down.
+  # To enable: uncomment and run: docker compose build routellm
+  #
+  # routellm:
+  #   build:
+  #     context: .
+  #     dockerfile: routellm/Dockerfile   # create separately; pip install git+https://github.com/lm-sys/RouteLLM.git
+  #   ports:
+  #     - "5000:5000"
+  #   restart: unless-stopped
+ 
+  # ── AEP Services ──────────────────────────────────────────────────────────
+ 
+  economics:
+    build:
+      context: ./services/economics
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=${LANGFUSE_HOST}
+      - DATABASE_URL=${DATABASE_URL}
+    # depends_on:
+    #   - gateway
+    restart: unless-stopped
+ 
+  action-item-engine:
+    build:
+      context: ./services/action-item-engine
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - LANGFUSE_PUBLIC_KEY=${LANGFUSE_PUBLIC_KEY}
+      - LANGFUSE_SECRET_KEY=${LANGFUSE_SECRET_KEY}
+      - LANGFUSE_HOST=${LANGFUSE_HOST}
+      - AEP_CONTROL_PLANE_KEY=${AEP_CONTROL_PLANE_KEY}
+      - AEP_API_KEY=${AEP_API_KEY}
+      - ECONOMICS_SERVICE_URL=${ECONOMICS_SERVICE_URL:-http://economics:8001}
+      - COMPRESSOR_URL=${COMPRESSOR_URL:-http://compressor:8004}
+      - CONTROL_PLANE_URL=${CONTROL_PLANE_URL:-http://control-plane:8003}
+      - LITELLM_URL=${LITELLM_URL}
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+      - AEP_EVAL_JUDGE_MODEL=${AEP_EVAL_JUDGE_MODEL:-tier-mid}
+      - ACTIVE_PROJECT_IDS=${ACTIVE_PROJECT_IDS:-}
+      - ACTIVE_FEATURES=${ACTIVE_FEATURES:-}
+      - RULE_EVAL_INTERVAL_SECONDS=${RULE_EVAL_INTERVAL_SECONDS:-3600}
+    depends_on:
+      # postgres:
+      #   condition: service_healthy
+      economics:
+        condition: service_started
+    restart: unless-stopped
+ 
+  control-plane:
+    build:
+      context: ./services/control-plane
+      dockerfile: Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      # Alembic runs against the direct 5432 port (session mode), not PgBouncer.
+      - MIGRATION_DATABASE_URL=${MIGRATION_DATABASE_URL}
+      - LITELLM_URL=${LITELLM_URL}
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+    # depends_on:
+    #   postgres:
+    #     condition: service_healthy
+    #   gateway:
+    #     condition: service_started
+    restart: unless-stopped
+ 
+  # ── Dashboard ─────────────────────────────────────────────────────────────
+ 
+  dashboard:
+    build:
+      context: ./apps/dashboard
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - AEP_API_KEY=${AEP_API_KEY}
+      - AEP_MASTER_KEY=${AEP_MASTER_KEY}
+      - ECONOMICS_SERVICE_URL=http://economics:8001
+      - AIE_SERVICE_URL=http://action-item-engine:8002
+      - ACTION_ITEM_ENGINE_URL=http://action-item-engine:8002
+      - CONTROL_PLANE_URL=http://control-plane:8003
+      - COMPRESSOR_URL=http://compressor:8004
+      - KNOWN_FEATURES=${KNOWN_FEATURES:-}
+      - KNOWN_PROJECTS=${KNOWN_PROJECTS:-default}
+    depends_on:
+      - economics
+      - action-item-engine
+      - control-plane
+    restart: unless-stopped
+ 
+volumes:
+  # postgres_data:
+  valkey_data:
+ 

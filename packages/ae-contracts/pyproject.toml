@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ae-contracts"
+version = "0.1.0"
+description = "AEP shared contracts — authoring source of truth for facts duplicated across services (ADR-0010)"
+requires-python = ">=3.10"
+# Intentionally zero dependencies: this package is imported by codegen and tests
+# only, never at service runtime, and must stay trivially importable.
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.0.3",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["ae_contracts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

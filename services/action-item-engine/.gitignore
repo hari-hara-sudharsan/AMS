@@ -1,0 +1,7 @@
+# Captured console output from local `uvicorn`/dev runs. Two of these
+# (error.txt, output.txt) were committed by accident and carried a traceback
+# plus a UTF-16 log from another developer's machine.
+error.txt
+output.txt
+*.log
+nohup.out

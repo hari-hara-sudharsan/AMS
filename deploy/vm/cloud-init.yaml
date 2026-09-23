@@ -1,0 +1,88 @@
+#cloud-config
+# cloud-init for the AEP hardened VM (agent-economics RG, East US).
+#
+# Makes the VM turnkey for build-on-VM deploys:
+#   * Docker Engine + compose plugin (builds + runs the containers, incl. frontend)
+#   * Azure CLI (used by deploy.sh: `az login --identity` → Key Vault secrets)
+#   * A read-only SSH DEPLOY KEY so the private VM can `git pull` the repo to build
+#   * Repo cloned to /opt/aep; /etc/aep.conf with KEY_VAULT_NAME
+#
+# After first boot you must:
+#   1. Read the generated deploy public key:  sudo cat /opt/aep-deploy-key.pub
+#   2. Add it to the GitHub repo → Settings → Deploy keys (READ-ONLY, no write).
+#   3. Re-run the clone unit (or just trigger a deploy) once the key is authorized.
+#
+# Replace the two placeholders below before deploying:
+#   __REPO_SSH_URL__   e.g. git@github.com:CTS-Retail-Intern-25/agent-economics-platform.git
+#   __KEY_VAULT_NAME__ e.g. kv-aep-eastus
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - ca-certificates
+  - curl
+  - git
+  - jq
+
+write_files:
+  # Pin the deploy config consumed by /opt/aep/deploy/vm/deploy.sh
+  - path: /etc/aep.conf
+    permissions: '0644'
+    content: |
+      KEY_VAULT_NAME=__KEY_VAULT_NAME__
+      REPO_SSH_URL=__REPO_SSH_URL__
+
+  # Use the dedicated deploy key for any github.com SSH (read-only pulls).
+  - path: /root/.ssh/config
+    permissions: '0600'
+    content: |
+      Host github.com
+        HostName github.com
+        User git
+        IdentityFile /opt/aep-deploy-key
+        IdentitiesOnly yes
+        StrictHostKeyChecking accept-new
+
+runcmd:
+  # ── Docker Engine + compose plugin ─────────────────────────────────────────
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+  - chmod a+r /etc/apt/keyrings/docker.asc
+  - echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" > /etc/apt/sources.list.d/docker.list
+  - apt-get update -y
+  - apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  - systemctl enable --now docker
+  - usermod -aG docker azureuser
+
+  # ── Azure CLI (for managed-identity login + Key Vault in deploy.sh) ─────────
+  - curl -sL https://aka.ms/InstallAzureCLIDeb | bash
+
+  # ── Generate the read-only GitHub deploy key (add .pub to the repo) ─────────
+  - test -f /opt/aep-deploy-key || ssh-keygen -t ed25519 -N "" -C "aep-vm-deploy" -f /opt/aep-deploy-key
+  - chmod 600 /opt/aep-deploy-key
+  - chmod 644 /opt/aep-deploy-key.pub
+  - ssh-keyscan github.com >> /root/.ssh/known_hosts 2>/dev/null || true
+
+  # ── Clone the repo to /opt/aep (succeeds once the deploy key is authorized) ──
+  - |
+    if [ ! -d /opt/aep/.git ]; then
+      GIT_SSH_COMMAND="ssh -i /opt/aep-deploy-key -o IdentitiesOnly=yes" \
+        git clone "$(grep '^REPO_SSH_URL=' /etc/aep.conf | cut -d= -f2-)" /opt/aep \
+        || echo "AEP: clone deferred — add /opt/aep-deploy-key.pub to GitHub Deploy keys, then re-run deploy."
+    fi
+  - chmod +x /opt/aep/deploy/vm/deploy.sh 2>/dev/null || true
+
+  # ── uv (runs the examples/* workloads; installed for root since /opt/aep is
+  #     root-owned) + daily example-agent timer ─────────────────────────────
+  - curl -LsSf https://astral.sh/uv/install.sh | sh
+  - |
+    if [ -f /opt/aep/deploy/vm/aep-example-agents.service ]; then
+      chmod +x /opt/aep/deploy/vm/run-example-agents.sh
+      cp /opt/aep/deploy/vm/aep-example-agents.service /etc/systemd/system/
+      cp /opt/aep/deploy/vm/aep-example-agents.timer /etc/systemd/system/
+      systemctl daemon-reload
+      systemctl enable --now aep-example-agents.timer
+    fi
+
+final_message: "AEP VM ready. Add /opt/aep-deploy-key.pub to GitHub Deploy keys (read-only), then trigger a deploy."

@@ -1,0 +1,11 @@
+{
+  "aep": {
+    "limits": {
+      "default": {
+        "hard_cap_usd": 1.0,
+        "model_allowlist": ["tier-high", "tier-mid", "tier-low", "tier-auto"],
+        "required_tags": ["ae.team", "ae.feature"]
+      }
+    }
+  }
+}

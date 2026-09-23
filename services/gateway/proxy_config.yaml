@@ -1,0 +1,328 @@
+# AEP LiteLLM Proxy Configuration
+# Start with: litellm --config gateway/proxy_config.yaml --port 4000
+#
+# Required environment variables -- see gateway/.env.example
+# Required: AZURE_API_KEY, AZURE_API_BASE, AZURE_API_VERSION, LITELLM_MASTER_KEY, DATABASE_URL
+# Required: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
+
+model_list:
+  # ========================================================================
+  # 3-tier LLM router aliases (SDK clients use these -- D-07: aliases, not provider names)
+  # Router: usage-based-routing-v2 picks cheapest model that fits within cooldown window
+  # These aliases bind the same Azure AI Foundry deployments as production
+  # (gpt-5.6-sol / gpt-5.6-terra / gpt-5.6-luna); when metadata.route_mode=quality
+  # OR the requested model is tier-auto (quality routing is tier-auto's default;
+  # route_mode=load|pinned opts out) the AEP quality router overrides the tier
+  # via the complexity classifier (route_quality_gate.py).
+  # ========================================================================
+
+  - model_name: tier-high
+    litellm_params:
+      model: azure/gpt-5.6-sol
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: high
+        input_cost_per_token: 0.000005
+        output_cost_per_token: 0.000015
+
+  - model_name: tier-mid
+    litellm_params:
+      model: azure/gpt-5.6-terra
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: mid
+        input_cost_per_token: 0.0000025
+        output_cost_per_token: 0.00001
+
+  - model_name: tier-low
+    litellm_params:
+      model: azure/gpt-5.6-luna
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: low
+        input_cost_per_token: 0.00000015
+        output_cost_per_token: 0.0000006
+
+  # ========================================================================
+  # tier-auto: quality-routed by DEFAULT (AEP quality router rewrites the model
+  # to tier-high/tier-mid/tier-low and stamps ae_route_origin=tier-auto). These 3
+  # deployments under one model_name are the FALLBACK: on classifier fail-open
+  # or explicit route_mode=load|pinned, usage-based-routing-v2 picks among them,
+  # and LiteLLM exposes "tier-auto" in /v1/models.
+  # ========================================================================
+  - model_name: tier-auto
+    litellm_params:
+      model: azure/gpt-5.6-sol
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: high
+        input_cost_per_token: 0.000005
+        output_cost_per_token: 0.000015
+  - model_name: tier-auto
+    litellm_params:
+      model: azure/gpt-5.6-terra
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: mid
+        input_cost_per_token: 0.0000025
+        output_cost_per_token: 0.00001
+  - model_name: tier-auto
+    litellm_params:
+      model: azure/gpt-5.6-luna
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: low
+        input_cost_per_token: 0.00000015
+        output_cost_per_token: 0.0000006
+
+  # ========================================================================
+  # Direct Gemini model pass-throughs (bypass router -- pin specific model)
+  # ========================================================================
+
+  - model_name: gemini-3.5-flash
+    litellm_params:
+      model: gemini/gemini-3.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-3.1-flash-lite
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-3-flash-preview
+    litellm_params:
+      model: gemini/gemini-3-flash-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-3.1-pro-preview
+    litellm_params:
+      model: gemini/gemini-3.1-pro-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-2.5-flash
+    litellm_params:
+      model: gemini/gemini-2.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-2.5-flash-lite
+    litellm_params:
+      model: gemini/gemini-2.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-2.5-pro
+    litellm_params:
+      model: gemini/gemini-2.5-pro
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Gemini audio / live models
+  - model_name: gemini-3.5-live-translate-preview
+    litellm_params:
+      model: gemini/gemini-3.5-live-translate-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-3.1-flash-live-preview
+    litellm_params:
+      model: gemini/gemini-3.1-flash-live-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-3.1-flash-tts-preview
+    litellm_params:
+      model: gemini/gemini-3.1-flash-tts-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-2.5-flash-native-audio-preview-12-2025
+    litellm_params:
+      model: gemini/gemini-2.5-flash-native-audio-preview-12-2025
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-2.5-flash-preview-tts
+    litellm_params:
+      model: gemini/gemini-2.5-flash-preview-tts
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-2.5-pro-preview-tts
+    litellm_params:
+      model: gemini/gemini-2.5-pro-preview-tts
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Gemini media/audio models
+  - model_name: lyria-3-pro-preview
+    litellm_params:
+      model: gemini/lyria-3-pro-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: lyria-3-clip-preview
+    litellm_params:
+      model: gemini/lyria-3-clip-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: lyria-realtime-exp
+    litellm_params:
+      model: gemini/lyria-realtime-exp
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Gemini tool / agent models
+  - model_name: gemini-2.5-computer-use-preview-10-2025
+    litellm_params:
+      model: gemini/gemini-2.5-computer-use-preview-10-2025
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: deep-research-preview-04-2026
+    litellm_params:
+      model: gemini/deep-research-preview-04-2026
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: deep-research-max-preview-04-2026
+    litellm_params:
+      model: gemini/deep-research-max-preview-04-2026
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: antigravity-preview-05-2026
+    litellm_params:
+      model: gemini/antigravity-preview-05-2026
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Gemini embedding / specialized models
+  - model_name: gemini-embedding-2
+    litellm_params:
+      model: gemini/gemini-embedding-2
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-embedding-001
+    litellm_params:
+      model: gemini/gemini-embedding-001
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-robotics-er-1.6-preview
+    litellm_params:
+      model: gemini/gemini-robotics-er-1.6-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Previous / deprecated Gemini models still listed by Google docs
+  - model_name: gemini-2.0-flash
+    litellm_params:
+      model: gemini/gemini-2.0-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-2.0-flash-lite
+    litellm_params:
+      model: gemini/gemini-2.0-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-3.1-flash-lite-preview
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+  - model_name: gemini-3-pro-preview
+    litellm_params:
+      model: gemini/gemini-3-pro-preview
+      api_key: os.environ/GEMINI_API_KEY
+
+# Router: groups all 3 tiers under single virtual model name "tier-auto"
+# Clients call model="tier-auto"; router picks tier-high/tier-mid/tier-low by usage-based heuristic
+# Strategy: usage-based-routing-v2 -- LiteLLM tracks TPM/RPM and routes to least-loaded
+# Cooldown: 60s on rate-limit; 2 retries on 429/5xx before falling through
+router_settings:
+  routing_strategy: usage-based-routing-v2
+  num_retries: 2
+  timeout: 30
+  redis_url: os.environ/REDIS_URL
+
+litellm_settings:
+  # Model aliases above register Gemini model IDs, but feature-specific support
+  # still depends on calling the right LiteLLM endpoint for that model family.
+  # Hook execution order matters:
+  #   1. OPA policy gate -- DISABLED (see below; was fail-closed on deny,
+  #      fail-open on sidecar outage). Re-add "hooks.opa_hook.aep_opa_logger"
+  #      as the second entry below to restore hard cap / model allowlist /
+  #      required-tags enforcement.
+  #   2. AEP quality router (default for model=tier-auto; opt-in elsewhere via
+  #      metadata.route_mode=quality; uses cheap classifier to override tier)
+  #   3. LLMLingua-2 compression (reduce tokens when eval-cleared)
+  #
+  # OPA disabled (manager decision): required-tags enforcement was the only
+  # reason discovery_stamp_hook / callbacks.py stamped fake "ae.team=unknown"
+  # etc. on no-SDK traffic (to avoid a 403). With OPA out of the callback
+  # chain, that fallback stamping is also removed (see discovery_stamp_hook.py
+  # _fallback_entry and callbacks.py tag setdefaults) so untagged calls show
+  # up as genuinely untagged in Attribution/Tag Compliance instead of fake-
+  # passing coverage checks. Known side effect: OPA's hard cap and model
+  # allowlist are also disabled -- there is no partial-disable of just the
+  # required-tags sub-rule without editing deploy/opa/policies/aep.rego.
+  callbacks:
+    - "hooks.discovery_stamp_hook.aep_discovery_stamp_logger"
+    - "hooks.cache_control_hook.aep_cache_control_logger"
+    - "hooks.cache_control_hook.aep_model_override_logger"
+    - "hooks.agent_registration_hook.aep_agent_registration_logger"
+    - "routers.route_quality_gate.aep_router_logger"
+    - "callbacks.aep_gateway_logger"
+  # NOTE: `callbacks` is a TOP-LEVEL key in proxy_config.yaml (not under
+  # litellm_settings). LiteLLM's load_config reads it from the root.
+  # Use plain 'langfuse' HTTP callback (D-05, GW-03)
+  # Reads: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
+  # Note: The OTel-based callback requires a separate OTel host -- not used in v1
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]
+  # Promote ae.* metadata keys to Langfuse trace tags (filterable in UI).
+  # Without this, ae.* keys land in generation.metadata only (still queryable).
+  langfuse_default_tags:
+    - "ae.env"
+    - "ae.service"
+    - "ae.project"
+    - "ae.team"
+    - "ae.feature"
+    - "ae.agent_name"
+    - "ae.usecase"
+    - "ae.user_segment"
+    - "ae.environment"
+    # No-SDK discovery capture signals (ADR-0014) — consumed by the AIE
+    # agent-discovery job to infer environment/project from traces.
+    - "ae.client_ip"
+    - "ae.client_host"
+    - "ae.user_agent"
+    - "ae.key_alias"
+  # Drop provider-specific params to suppress PII content logging (MT-03)
+  drop_params: true
+  # Suppress raw prompt/completion in prod -- content logging is opt-in per project
+  set_verbose: false
+
+general_settings:
+  custom_router: "hooks.cache_control_hook.router"
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # Postgres required for virtual key management (GW-02: /key/generate, /team/update)
+  database_url: os.environ/DATABASE_URL
+  ui_access_mode: admin_only
+
+# Semantic cache configuration (GW-04)
+cache:
+  type: redis-semantic
+  params:
+    similarity_threshold: 0.92
+    redis_url: os.environ/REDIS_URL
+    ttl: 3600
+    cached_metadata: true

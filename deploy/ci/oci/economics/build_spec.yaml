@@ -1,0 +1,37 @@
+# AEP economics service — OCI DevOps Build Pipeline BUILD stage spec.
+# Referenced by ../../../terraform/oci/modules/cicd/main.tf's
+# oci_devops_build_pipeline_stage.economics (build_spec_file =
+# "deploy/ci/oci/economics/build_spec.yaml", primary_build_source =
+# "aep-source" — the repo checkout root, so paths below are repo-relative).
+#
+# NOTE: this build_spec.yaml schema (version/component/steps/outputArtifacts)
+# follows OCI DevOps' documented shape but was NOT validated against a live
+# pipeline run in this session (no OCI tenancy access) — same "unvalidated"
+# caveat as the rest of this port. $IMAGE_URL is the build_pipeline_parameters
+# entry this service's oci_devops_build_pipeline defines (fully-qualified
+# OCIR path); OCI DevOps exposes build pipeline parameters as env vars of the
+# same name to build steps. `docker push` below assumes the build runner
+# already has an OCIR auth context (OCI DevOps build runners can authenticate
+# to OCIR via the calling principal per OCI docs) — this was not verified
+# against a live run either; you may need an explicit `docker login` step
+# with a short-lived OCIR auth token if that assumption doesn't hold.
+version: 0.1
+component: build
+timeoutInSeconds: 1200
+shell: bash
+
+steps:
+  - type: Command
+    name: "Build economics image"
+    command: |
+      docker build -t "$IMAGE_URL" services/economics
+
+  - type: Command
+    name: "Push economics image to OCIR"
+    command: |
+      docker push "$IMAGE_URL"
+
+outputArtifacts:
+  - name: economics-image
+    type: DOCKER_IMAGE
+    location: ${IMAGE_URL}

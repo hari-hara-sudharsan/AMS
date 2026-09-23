@@ -1,0 +1,14 @@
+[project]
+name = "aep-sales-deal-intel-agent-langchain"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "ae",
+    "langchain-openai>=0.2.0",
+    "langchain-core>=0.3.0",
+    "openai>=1.0.0",
+    "python-dotenv>=1.0.0",
+]
+
+[tool.uv.sources]
+ae = { workspace = true }

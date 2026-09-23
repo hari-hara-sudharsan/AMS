@@ -1,0 +1,18 @@
+# Terraform state (never commit — contains secrets in plaintext)
+*.tfstate
+*.tfstate.*
+.terraform/
+
+# NOTE: .terraform.lock.hcl IS committed on purpose (provider version pins).
+
+# Real variable values / secrets
+terraform.tfvars
+*.auto.tfvars
+secrets.tfvars
+
+# Activated backend (copied from backend.tf.example)
+backend.tf
+
+# Plan output
+*.tfplan
+crash.log

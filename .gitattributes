@@ -1,0 +1,7 @@
+# Enforce LF for files that run on Linux (the VM + containers). CRLF would break
+# shell scripts with `bash\r` errors and corrupt cloud-init.
+*.sh    text eol=lf
+*.yaml  text eol=lf
+*.yml   text eol=lf
+Dockerfile text eol=lf
+*.bicep text eol=lf

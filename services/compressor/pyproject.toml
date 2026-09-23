@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aep-compressor"
+version = "0.1.0"
+description = "AEP Compressor Sidecar — LLMLingua-2 prompt compression service"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.136.1",
+    "uvicorn[standard]>=0.34.0",
+    "pydantic>=2.13.4",
+    "httpx>=0.28.1",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "llmlingua==0.2.2",
+    "torch>=2.0.0",
+    "transformers>=4.30.0",
+]
+dev = [
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.4.0",
+    "httpx>=0.28.1",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["."]

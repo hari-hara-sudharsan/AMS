@@ -1,0 +1,77 @@
+# Copy to `terraform.tfvars` and fill in. NEVER commit real secrets.
+# terraform.tfvars is gitignored by the .gitignore in this folder.
+
+# --- Core -------------------------------------------------------------------
+tenancy_ocid     = "ocid1.tenancy.oc1..aaaaaaaa..."
+compartment_ocid = "ocid1.compartment.oc1..aaaaaaaa..."
+region           = "us-ashburn-1"
+name_prefix      = "aep"
+environment      = "prod"
+
+# --- External OCIR registry (REQUIRED) --------------------------------------
+ocir_repository_url = "iad.ocir.io/your-tenancy-namespace/aep-repo"
+# ocir_pull_secret = "ocid1.vaultsecret...."  # only if images are private
+
+# --- Images (override with concrete tags for a clean spin-up; all 6 below
+# are built+pushed by the cicd module's OCI DevOps Build Pipelines on push
+# to deploy_branch — opa is the one exception, it's a public upstream image
+# with no Dockerfile in this repo) ------------------------------------------
+gateway_image             = "aep/gateway:v10"
+model_hub_image           = "aep/model-hub:v2"       # this is the compressor service — confirmed naming, not a typo
+dashboard_image           = "aep-dashboard:latest"
+economics_image           = "aep/economics:latest"
+action_item_engine_image  = "aep/action-item-engine:latest"
+control_plane_image       = "aep/control-plane:latest"
+
+# --- CI/CD: GitHub PAT + branch (REQUIRED) ----------------------------------
+# github_pat needs read access to this repo. It is seeded to Vault by this
+# stack and referenced by the cicd module's oci_devops_connection ONLY by its
+# Vault secret OCID — unlike AWS CodeStar Connections or GCP Cloud Build's
+# GitHub App, this requires NO manual browser-based authorization step.
+# github_pat = "ghp_..."
+deploy_branch = "release/production"
+
+# --- App secrets seeded to Vault (general-purpose seed only; nothing in this
+# stack currently consumes them automatically — see ./README.md) -----------
+# app_secrets = {
+#   "LITELLM-MASTER-KEY"    = "sk-..."
+#   "DATABASE-URL"          = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "LANGFUSE-PUBLIC-KEY"   = "pk-lf-..."
+#   "LANGFUSE-SECRET-KEY"   = "sk-lf-..."
+#   "LANGFUSE-HOST"         = "https://us.cloud.langfuse.com"
+#   "GEMINI-API-KEY"        = "..."
+# }
+
+# --- Container runtime config (REQUIRED for the services to come up
+# configured — without these they deploy with NO env vars/secrets at all).
+# NOTE: these are injected as PLAIN environment variables (OCI Container
+# Instances have no secret-reference mechanism) — see ./README.md's known
+# gaps before treating this as secure.
+# gateway_secrets = {
+#   "litellm-master-key" = "sk-..."   # -> LITELLM_MASTER_KEY
+#   "database-url"       = "postgresql://...:5432/litellm_aep?ssl=require"
+# }
+# dashboard_secrets = {
+#   "neuro-database-url"  = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "auth-session-secret" = "..."
+# }
+# economics_env = {
+#   "DATABASE_URL"        = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "LANGFUSE_PUBLIC_KEY" = "pk-lf-..."
+#   "LANGFUSE_SECRET_KEY" = "sk-lf-..."
+#   "LANGFUSE_HOST"       = "https://us.cloud.langfuse.com"
+# }
+# action_item_engine_env = {
+#   "DATABASE_URL"        = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "LITELLM_MASTER_KEY"  = "sk-..."
+#   "LITELLM_URL"         = "http://<gateway-private-ip>:4000"
+#   "LANGFUSE_PUBLIC_KEY" = "pk-lf-..."
+#   "LANGFUSE_SECRET_KEY" = "sk-lf-..."
+#   # ECONOMICS_SERVICE_URL is wired automatically — do not set it here.
+# }
+# control_plane_env = {
+#   "DATABASE_URL"               = "postgresql://...:5432/litellm_aep?ssl=require"
+#   "LITELLM_URL"                = "http://<gateway-private-ip>:4000"
+#   "LITELLM_MASTER_KEY"         = "sk-..."
+#   "RUN_MIGRATIONS_ON_STARTUP" = "true"
+# }

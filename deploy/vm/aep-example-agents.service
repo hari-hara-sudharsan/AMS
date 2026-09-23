@@ -1,0 +1,12 @@
+[Unit]
+Description=AEP example domain-agent workloads (manufacturing/patient-care/retail-banking/sales-deal-intel)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/aep
+ExecStart=/opt/aep/deploy/vm/run-example-agents.sh
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,55 @@
+# CI — tests only. Deployment is handled by the GitHub WEBHOOK -> Azure Function
+# (deploy/functions/deploy-bridge), not by this workflow.
+#
+# This runs on PRs targeting release/production so branch protection can require
+# it as a status check — that's the test gate before code reaches the deploy
+# branch the webhook watches. No Azure credentials are needed here.
+
+name: ci
+
+on:
+  pull_request:
+    branches: [release/production]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python + uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Check shared contracts are in sync (ADR-0010)
+        run: python scripts/sync_contracts.py --diff
+
+      - name: Test Python services
+        run: |
+          echo "── pytest: ae-contracts ──"
+          uv run --directory packages/ae-contracts --frozen --extra dev pytest -q || exit 1
+          for svc in economics action-item-engine control-plane compressor; do
+            echo "── pytest: $svc ──"
+            uv run --directory "services/$svc" --frozen --extra dev pytest -q || exit 1
+          done
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test dashboard
+        working-directory: apps/dashboard
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+          pnpm run test:run

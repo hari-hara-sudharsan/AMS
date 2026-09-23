@@ -1,0 +1,15 @@
+# Rename this file to `backend.tf` to store state remotely in a GCS bucket
+# (recommended for any shared/prod use). Create the bucket first:
+#
+#   gcloud storage buckets create gs://aep-tfstate-<unique> \
+#       --location=us-east1 --uniform-bucket-level-access
+#   gcloud storage buckets update gs://aep-tfstate-<unique> --versioning
+#
+# Then `terraform init` will migrate local state into the bucket.
+
+terraform {
+  backend "gcs" {
+    bucket = "aep-tfstate-CHANGEME"
+    prefix = "aep/prod"
+  }
+}

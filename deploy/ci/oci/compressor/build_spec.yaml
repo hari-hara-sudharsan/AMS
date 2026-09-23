@@ -1,0 +1,29 @@
+# AEP compressor service (Terraform-side var/resource name "model_hub" —
+# confirmed-correct existing identification in this port, not renamed) — OCI
+# DevOps Build Pipeline BUILD stage spec. Referenced by
+# ../../../terraform/oci/modules/cicd/main.tf's
+# oci_devops_build_pipeline_stage.model_hub (build_spec_file =
+# "deploy/ci/oci/compressor/build_spec.yaml"). See economics' build_spec.yaml
+# sibling for the schema/OCIR-auth caveats — same here. Longest build in this
+# port (LLMLingua-2 + DeBERTa deps) — this pipeline's stage_execution_timeout
+# is set higher (1800s) than the others in modules/cicd/main.tf.
+version: 0.1
+component: build
+timeoutInSeconds: 1800
+shell: bash
+
+steps:
+  - type: Command
+    name: "Build compressor (model_hub) image"
+    command: |
+      docker build -t "$IMAGE_URL" services/compressor
+
+  - type: Command
+    name: "Push compressor (model_hub) image to OCIR"
+    command: |
+      docker push "$IMAGE_URL"
+
+outputArtifacts:
+  - name: model-hub-image
+    type: DOCKER_IMAGE
+    location: ${IMAGE_URL}

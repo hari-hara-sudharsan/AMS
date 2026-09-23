@@ -1,0 +1,235 @@
+# AEP LiteLLM Proxy Configuration -- REMOTE (FULL CUSTOM gateway)
+#
+# This is the config deployed to the remote VM (litellm-proxy-vm). It runs the
+# FULL custom AEP gateway, so it MUST run on the CUSTOM image built from
+# services/gateway/Dockerfile -- the stock ghcr.io/berriai/litellm-database
+# image cannot import the hooks/routers/callbacks referenced below.
+#
+# Enabled features:
+#   - 3-tier router aliases: tier-high / tier-mid / tier-low / tier-auto
+#   - custom callback chain (strict order):
+#       1. OPA policy gate              -- DISABLED (manager decision; see
+#                                          litellm_settings.callbacks below)
+#       2. agent auto-registration
+#       3. quality router               (default for model=tier-auto; also
+#                                        opt-in via metadata.route_mode=quality)
+#       4. attribution + guardrail + LLMLingua-2 compression
+#   - Langfuse success/failure callbacks + ae.* trace tags
+#   - Valkey semantic cache (GW-04)
+#
+# Required env vars on the VM (/opt/litellm-proxy/.env):
+#   LITELLM_MASTER_KEY, DATABASE_URL, GEMINI_API_KEY
+#   LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
+#   REDIS_URL                      -> reachable Valkey/Redis for usage-based routing
+#   VALKEY_HOST, VALKEY_PORT       -> REACHABLE Valkey with the valkey-search module
+#                                     (e.g. valkey/valkey-bundle). An unreachable
+#                                     host HANGS every completion (no socket timeout).
+#   AZURE_API_KEY, AZURE_API_BASE  -> for the semantic-cache embedding model
+#   COMPRESSOR_URL                 -> LLMLingua-2 sidecar (compression no-ops if down)
+#   OPA_URL                        -> OPA policy engine (allows if down)
+#   (OPENAI_API_KEY, ANTHROPIC_API_KEY, OPENROUTER_API_KEY optional)
+# Image: ghcr.io/berriai/litellm-database:main-latest (main-stable has valkey-semantic bug)
+
+model_list:
+  # ========================================================================
+  # 3-tier router aliases (SDK clients call these -- D-07: aliases, not provider
+  # names). The quality router overrides the tier by prompt complexity when
+  # metadata.route_mode == "quality" or the requested model is "tier-auto"
+  # (tier-auto defaults to quality routing; route_mode=load|pinned opts out);
+  # otherwise these resolve directly.
+  #
+  # PRIMARY = Azure AI Foundry, one model per tier:
+  #   tier-high (highest/most expensive) | tier-mid (mid) | tier-low (lowest/cheapest)
+  # Each tier maps DIRECTLY to a single Azure deployment (no cross-tier
+  # fallback) so routing is deterministic. tier-auto is quality-routed by the
+  # AEP quality router by default (route_quality_gate.py stamps
+  # ae_route_origin=tier-auto); on classifier fail-open or explicit
+  # route_mode=load|pinned it load-balances across all three via the router
+  # strategy below.
+  # Gemini is fully retired (key invalid); every former gemini-* alias is now
+  # served by the Azure deployment that matches its tier (see below). The
+  # underlying Azure deployments are named gpt-5.6-sol/terra/luna (no gpt-4/
+  # gpt-5-generation names exposed anywhere), but the callable LiteLLM alias
+  # stays tier-high/tier-mid/tier-low as before.
+  # ========================================================================
+  - model_name: tier-high
+    litellm_params:
+      model: azure/gpt-5.6-sol
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: high
+        # tier-high canonical rate: $5.00/1M in, $15.00/1M out (matches the
+        # frontend modelPricing.ts + the AIE rate cards). Previously $1.25/$10 —
+        # a copy of a lower-tier row that under-recorded tier-high spend ~4x/1.5x.
+        input_cost_per_token: 0.000005
+        output_cost_per_token: 0.000015
+
+  - model_name: tier-mid
+    litellm_params:
+      model: azure/gpt-5.6-terra
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: mid
+        input_cost_per_token: 0.0000025
+        output_cost_per_token: 0.00001
+
+  - model_name: tier-low
+    litellm_params:
+      model: azure/gpt-5.6-luna
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: low
+        input_cost_per_token: 0.00000015
+        output_cost_per_token: 0.0000006
+
+  # tier-auto: quality-routed by default (AEP quality router rewrites the model
+  # to tier-high/tier-mid/tier-low before LiteLLM's router runs). These 3
+  # deployments are the FALLBACK: on classifier fail-open or explicit
+  # route_mode=load|pinned, the router strategy picks among them.
+  - model_name: tier-auto
+    litellm_params:
+      model: azure/gpt-5.6-sol
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: high
+        input_cost_per_token: 0.000005
+        output_cost_per_token: 0.000015
+  - model_name: tier-auto
+    litellm_params:
+      model: azure/gpt-5.6-terra
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: mid
+        input_cost_per_token: 0.0000025
+        output_cost_per_token: 0.00001
+  - model_name: tier-auto
+    litellm_params:
+      model: azure/gpt-5.6-luna
+      api_key: os.environ/AZURE_API_KEY
+      api_base: os.environ/AZURE_API_BASE
+      api_version: os.environ/AZURE_API_VERSION
+    model_info:
+      tier: paid
+      metadata:
+        tier_name: low
+        input_cost_per_token: 0.00000015
+        output_cost_per_token: 0.0000006
+
+general_settings:
+  # custom_router mounts the cache_control_hook FastAPI router so Control Plane
+  # apply/revert can push per-feature cache / compression / model-override config
+  # to /internal/{cache,compression,model-override}/update (else those 404).
+  custom_router: "hooks.cache_control_hook.router"
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # DB is enabled for the admin UI + virtual-key/user/spend tables, pointed at a
+  # FRESH dedicated database (litellm_aep) that migrates clean and seeds OUR
+  # master key (so UI login at /ui works).
+  #
+  # store_model_in_db is ON (set via STORE_MODEL_IN_DB=true on the gateway ACA,
+  # NOT hardcoded here — LiteLLM reads the env var). The 6 models below were
+  # seeded into LiteLLM_ProxyModelTable via the Admin API (/model/new) so the DB
+  # is the source of truth AND the model_list still loads at boot as a fallback.
+  #
+  # CRITICAL OPERATIONAL NOTE (do not skip on a fresh DB):
+  #   Flipping STORE_MODEL_IN_DB on with an EMPTY LiteLLM_ProxyModelTable makes a
+  #   background sync wipe the router -> 0 deployments (total outage). LiteLLM
+  #   also REFUSES /model/new while the flag is OFF. So the ONLY safe order is:
+  #     1. set STORE_MODEL_IN_DB=true + a STABLE LITELLM_SALT_KEY on the ACA
+  #        (salt key must persist, else DB-stored creds can't be decrypted),
+  #     2. immediately POST all 6 models below to /model/new (master key),
+  #     3. verify /v1/models lists them + a tagged completion returns 200.
+  #   Rollback: STORE_MODEL_IN_DB=false + restart reloads this model_list.
+  database_url: os.environ/DATABASE_URL
+  ui_access_mode: admin_only
+
+# Router: clients call model="tier-auto"; simple-shuffle picks among that group's
+# deployments. Each tier/alias maps to exactly one Azure deployment, so routing is
+# deterministic and has NO Redis dependency (avoids the usage-based-routing-v2
+# pre-call health filter that knocked out every deployment). No cross-tier
+# fallbacks: a single bad provider cannot cascade cooldowns.
+router_settings:
+  routing_strategy: simple-shuffle
+  num_retries: 2
+  # 30s was too tight for tier-high's heavier model (azure/gpt-5.6-sol) --
+  # caused consistent APITimeoutError failures on manufacturing-ops,
+  # patient-care, and retail-banking's frontier-tier calls (2026-08-19).
+  timeout: 120
+
+litellm_settings:
+  # Custom pre-call hook chain -- ORDER MATTERS. Module paths are relative to the
+  # config directory (LiteLLM adds it to sys.path), so they resolve inside the
+  # custom image where services/gateway is COPYed to /app/gateway.
+  #   1. OPA policy gate -- DISABLED (see below). Re-add
+  #      "hooks.opa_hook.aep_opa_logger" as the second entry below to restore
+  #      hard cap / model allowlist / required-tags enforcement.
+  #   2. agent auto-registration  (records agents seen in traffic)
+  #   3. quality router           (default for model=tier-auto; also opt-in
+  #                                via metadata.route_mode=quality)
+  #   4. attribution + guardrail + LLMLingua-2 compression
+  #
+  # OPA disabled (manager decision): required-tags enforcement was the only
+  # reason discovery_stamp_hook / callbacks.py stamped fake "ae.team=unknown"
+  # etc. on no-SDK traffic (to avoid a 403). That fallback stamping is also
+  # removed now that OPA is out of the chain -- untagged calls show up as
+  # genuinely untagged in Attribution/Tag Compliance. Known side effect: OPA's
+  # hard cap and model allowlist are also disabled.
+  callbacks:
+    - "hooks.discovery_stamp_hook.aep_discovery_stamp_logger"
+    - "hooks.cache_control_hook.aep_cache_control_logger"
+    - "hooks.cache_control_hook.aep_model_override_logger"
+    - "hooks.agent_registration_hook.aep_agent_registration_logger"
+    - "routers.route_quality_gate.aep_router_logger"
+    - "callbacks.aep_gateway_logger"
+  # Plain 'langfuse' HTTP callback (D-05, GW-03).
+  # Reads: LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST
+  success_callback: ["langfuse"]
+  failure_callback: ["langfuse"]
+  # Promote ae.* metadata keys to filterable Langfuse trace tags.
+  langfuse_default_tags:
+    - "ae.env"
+    - "ae.service"
+    - "ae.project"
+    - "ae.team"
+    - "ae.feature"
+    - "ae.agent_name"
+    - "ae.environment"
+    - "ae.usecase"
+    # No-SDK discovery capture signals (ADR-0014) — consumed by the AIE
+    # agent-discovery job to infer environment/project from traces.
+    - "ae.client_ip"
+    - "ae.client_host"
+    - "ae.user_agent"
+    - "ae.key_alias"
+  # Drop provider-specific params to suppress PII content logging (MT-03).
+  drop_params: true
+  set_verbose: false
+  # Valkey semantic cache (GW-04). REQUIRES a reachable Valkey with the
+  # valkey-search module; embeddings via azure/text-embedding-3-large need
+  # AZURE_API_KEY + AZURE_API_BASE (+ AZURE_API_VERSION) in the VM env.
+  cache: true
+  cache_params:
+    type: valkey-semantic
+    host: os.environ/VALKEY_HOST
+    port: os.environ/VALKEY_PORT
+    valkey_semantic_cache_embedding_model: azure/text-embedding-3-large
+    similarity_threshold: 0.92

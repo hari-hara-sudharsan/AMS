@@ -1,0 +1,95 @@
+# azure-pipelines.yml — AEP CI/CD, 100% on Azure DevOps, Entra-free.
+#
+# Source of truth is Azure Repos. This pipeline requires NO ARM service
+# connection and NO Entra app registration. It reuses the EXISTING deploy path:
+#
+#   ADO push → this pipeline (test) → HMAC POST to deploy-bridge Azure Function
+#            → Function (its own managed identity) runs deploy.sh on the VM
+#            → VM: git reset --hard <sha> from Azure Repos, build images,
+#                  docker compose up, alembic upgrade head (forward-only)
+#
+# Secrets needed (variable group `aep-ado-secrets`):
+#   DEPLOY_HMAC_SECRET  — same value as the Function's DEPLOY_HMAC_SECRET app setting
+#   DEPLOY_FUNCTION_URL — https://<funcapp>.azurewebsites.net/api/deploy-ado
+#
+# The Function app setting DEPLOY_BRANCH must equal the deploy branch below.
+
+trigger:
+  branches:
+    include:
+      - release/production   # deploy on pushes to the production branch
+  paths:
+    exclude:
+      - '**/*.md'
+
+pr: none
+
+variables:
+  - group: aep-ado-secrets        # DEPLOY_HMAC_SECRET, DEPLOY_FUNCTION_URL
+
+stages:
+# ───────────────────────────────────────────────────────────────────────────
+- stage: BuildTest
+  displayName: Run tests (uv + pnpm)
+  jobs:
+    - job: tests
+      displayName: Unit tests
+      pool: { vmImage: ubuntu-latest }
+      steps:
+        - checkout: self
+        - script: curl -LsSf https://astral.sh/uv/install.sh | sh
+          displayName: Install uv
+        - script: |
+            export PATH="$HOME/.local/bin:$PATH"
+            for svc in economics action-item-engine control-plane compressor; do
+              echo "── pytest: $svc ──"
+              uv run --directory "services/$svc" --frozen --extra dev pytest -q || exit 1
+            done
+          displayName: Python service tests
+        - task: NodeTool@0
+          inputs: { versionSpec: '22.x' }
+        - script: |
+            corepack enable
+            cd apps/dashboard
+            pnpm install --frozen-lockfile
+            pnpm run test:run
+          displayName: Dashboard tests
+
+# ───────────────────────────────────────────────────────────────────────────
+- stage: Deploy
+  displayName: Trigger VM deploy via deploy-bridge Function
+  dependsOn: BuildTest
+  condition: succeeded()
+  jobs:
+    - deployment: deploy
+      environment: aep-ado          # attach an approval gate here if desired
+      pool: { vmImage: ubuntu-latest }
+      strategy:
+        runOnce:
+          deploy:
+            steps:
+              - checkout: none
+              - script: |
+                  set -euo pipefail
+                  SHA="$(Build.SourceVersion)"
+                  # Build.SourceBranch is the full ref e.g. refs/heads/release/production;
+                  # strip the refs/heads/ prefix to get the exact branch the Function expects.
+                  BRANCH="${BUILD_SOURCEBRANCH#refs/heads/}"
+                  BODY="{\"sha\":\"${SHA}\",\"branch\":\"${BRANCH}\"}"
+                  SIG="sha256=$(printf '%s' "$BODY" \
+                       | openssl dgst -sha256 -hmac "$DEPLOY_HMAC_SECRET" \
+                       | sed 's/^.*= *//')"
+                  echo "Triggering deploy for ${BRANCH}@${SHA}"
+                  HTTP=$(curl -sS -o /tmp/resp.json -w '%{http_code}' \
+                    -X POST "$DEPLOY_FUNCTION_URL" \
+                    -H 'Content-Type: application/json' \
+                    -H "X-AEP-Signature: $SIG" \
+                    -d "$BODY")
+                  echo "Function responded HTTP $HTTP:"; cat /tmp/resp.json; echo
+                  # 202 = deploy accepted (run command created on the VM).
+                  test "$HTTP" = "202"
+                displayName: POST signed deploy request
+                env:
+                  DEPLOY_HMAC_SECRET: $(DEPLOY_HMAC_SECRET)
+                  DEPLOY_FUNCTION_URL: $(DEPLOY_FUNCTION_URL)
+                  BUILD_SOURCEBRANCH: $(Build.SourceBranch)
