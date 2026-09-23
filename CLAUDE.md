@@ -71,6 +71,8 @@ pnpm dev                                          # :3000
 pnpm run test:run                                 # single run (CI); alias of `vitest run`
 pnpm run test:run -- __tests__/overview-page.test.tsx   # single file
 pnpm build; pnpm lint
+# Product walkthrough (synthetic portfolio, no live Langfuse/gateway required):
+# NEXT_PUBLIC_AMS_DEMO_MODE=true pnpm dev   # or set in apps/dashboard/.env.local / compose
 # GOTCHA: use `pnpm run test:run`, NEVER `pnpm test --run` — pnpm swallows the --run flag.
 
 # --- DB migrations (control-plane is the ONLY runner) ---

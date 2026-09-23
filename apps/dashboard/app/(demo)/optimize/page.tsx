@@ -11,6 +11,9 @@ import { ProjectSelect } from '../../../components/shared/ProjectSelect';
 import { effectiveSavingsYr } from '../../../lib/savings';
 import { LEVERS } from '../../../lib/levers';
 import { EFFORT_CHIP_CLASS, KIND_DISPLAY, KIND_EFFORT } from '../../../lib/format';
+import { isAmsPreviewMode } from '../../../lib/demo/mode';
+import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
+import { PreviewOptimizeHero } from '../../../components/preview/PreviewOptimizeHero';
 
 // Levers whose action items are proposed changes for a human to review and
 // apply manually (no live before/after preview computed client-side) rather
@@ -78,6 +81,7 @@ export default function OptimizePage() {
 }
 
 function OptimizeHub() {
+  const previewRevision = usePreviewRevision();
   const { project, projects, setProject } = useProject();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
@@ -113,7 +117,7 @@ function OptimizeHub() {
     }
   }, [project]);
 
-  useEffect(() => { fetchItems(); }, [fetchItems]);
+  useEffect(() => { fetchItems(); }, [fetchItems, previewRevision]);
 
   // New project → re-evaluate which lever to land on.
   useEffect(() => { userPickedTab.current = false; }, [project]);
@@ -171,6 +175,8 @@ function OptimizeHub() {
           Eval-gated optimizations and quality-safe changes — prioritized by recoverable savings.
         </p>
       </div>
+
+      {isAmsPreviewMode() && <PreviewOptimizeHero />}
 
       <div className="flex items-center justify-between gap-3">
         <ProjectSelect value={project} onChange={setProject} projects={projects} />

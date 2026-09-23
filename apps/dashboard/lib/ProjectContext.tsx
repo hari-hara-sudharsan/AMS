@@ -1,6 +1,8 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
+import { isAmsPreviewMode } from './demo/mode';
+import { getPreviewProjectsResponse, subscribePreviewState } from './demo/store';
 
 const STORAGE_KEY = 'aep_selected_project';
 
@@ -35,14 +37,25 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    fetch('/api/metrics/projects')
-      .then(r => r.json())
-      .then((data: { projects?: string[]; projectMap?: Record<string, string> }) => {
-        const projs = data.projects ?? [];
-        setProjects(projs);
-        setProjectMap(data.projectMap ?? {});
-      })
-      .catch(() => {});
+    const load = () => {
+      if (isAmsPreviewMode()) {
+        const data = getPreviewProjectsResponse();
+        setProjects(data.projects);
+        setProjectMap(data.projectMap);
+        return;
+      }
+      fetch('/api/metrics/projects')
+        .then(r => r.json())
+        .then((data: { projects?: string[]; projectMap?: Record<string, string> }) => {
+          const projs = data.projects ?? [];
+          setProjects(projs);
+          setProjectMap(data.projectMap ?? {});
+        })
+        .catch(() => {});
+    };
+    load();
+    if (!isAmsPreviewMode()) return;
+    return subscribePreviewState(load);
   }, []);
 
   const setProject = (p: string) => {

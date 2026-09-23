@@ -26,6 +26,8 @@ import { MetricTile } from './MetricTile';
 import { RunningBanner } from './RunningBanner';
 import { SkeletonActionItems } from './SkeletonActionItems';
 import { SkeletonMetrics } from './SkeletonMetrics';
+import { isAmsPreviewMode } from '@/lib/demo/mode';
+import { PreviewPlaygroundAnalyzer } from '@/components/preview/PreviewPlaygroundAnalyzer';
 
 export function PlaygroundView() {
   const [usecaseId, setUsecaseId] = useState(USECASES[0].id);
@@ -275,6 +277,7 @@ export function PlaygroundView() {
 
   return (
     <div className="space-y-6">
+      {isAmsPreviewMode() && <PreviewPlaygroundAnalyzer />}
 
       {/* ── Header ── */}
       <div className="max-w-3xl">
