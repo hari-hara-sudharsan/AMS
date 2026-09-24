@@ -6,6 +6,27 @@ import {
   PREVIEW_PROJECTS,
   type PreviewProjectKey,
 } from './portfolio'
+import type { WorkspacePeriod } from './workspace'
+
+export interface WorkspaceNotification {
+  id: string
+  message: string
+  tone: 'success' | 'info' | 'warning'
+}
+
+export interface WorkspaceActivity {
+  id: string
+  timeLabel: string
+  actor: string
+  message: string
+}
+
+export interface WorkspaceWorkflow {
+  running: boolean
+  step: number
+  totalSteps: number
+  label: string
+}
 
 export type PreviewScenario = 'none' | 'traffic_spike' | 'model_failure' | 'budget_breach'
 export type PreviewWorkflowStage = 'pending' | 'approved' | 'executed' | 'rejected'
@@ -47,21 +68,60 @@ export interface PreviewPolicyEvaluation {
 }
 
 export interface PreviewPortfolioState {
+  revision: number
+  period: WorkspacePeriod
   optimizationApplied: boolean
   scenario: PreviewScenario
   monthlySpendUsd: number
   pendingActions: number
+  executedActions: number
   riskExposure: 'LOW' | 'MEDIUM' | 'HIGH'
   trafficMultiplier: number
   latencyMultiplier: number
   costMultiplier: number
   modelFailureModel: string | null
+  modelRerouted: boolean
   budgetBreachProject: PreviewProjectKey | null
   actionItems: PreviewActionItem[]
   agents: PreviewAgentRuntime[]
   policies: PreviewPolicyRow[]
   policyEvaluations: PreviewPolicyEvaluation[]
+  notifications: WorkspaceNotification[]
+  activity: WorkspaceActivity[]
+  workflow: WorkspaceWorkflow
   lastWalkthroughAt: string | null
+}
+
+function buildInitialActivity(): WorkspaceActivity[] {
+  return [
+    { id: 'act-1', timeLabel: '08:42', actor: 'Cost Optimization Agent', message: 'identified optimization opportunity' },
+    { id: 'act-2', timeLabel: '08:43', actor: 'Risk Monitoring Agent', message: 'completed portfolio risk scan' },
+    { id: 'act-3', timeLabel: '08:44', actor: 'Governance Agent', message: 'evaluated routing recommendation' },
+    { id: 'act-4', timeLabel: '08:45', actor: 'Action Item Engine', message: 'created 7 recommendations' },
+  ]
+}
+
+let activitySeq = 100
+
+function nextActivity(actor: string, message: string, prev: WorkspaceActivity[]): WorkspaceActivity[] {
+  activitySeq += 1
+  const mins = 46 + (activitySeq % 20)
+  const timeLabel = `08:${mins}`
+  return [{ id: `act-${activitySeq}`, timeLabel, actor, message }, ...prev].slice(0, 24)
+}
+
+function nextNotification(
+  message: string,
+  tone: WorkspaceNotification['tone'],
+  prev: WorkspaceNotification[],
+  revision: number,
+): WorkspaceNotification[] {
+  const id = `ntf-${revision}-${prev.length}`
+  return [{ id, message, tone }, ...prev].slice(0, 5)
+}
+
+function bumpRevision(next: PreviewPortfolioState): PreviewPortfolioState {
+  return { ...next, revision: next.revision + 1 }
 }
 
 function buildInitialActionItems(): PreviewActionItem[] {
@@ -254,16 +314,21 @@ function buildInitialAgents(): PreviewAgentRuntime[] {
 }
 
 export function createInitialPreviewState(): PreviewPortfolioState {
+  activitySeq = 100
   return {
+    revision: 0,
+    period: '30d',
     optimizationApplied: false,
     scenario: 'none',
     monthlySpendUsd: PREVIEW_MONTHLY_SPEND_BASE,
     pendingActions: PREVIEW_ACTIONS_INITIAL,
+    executedActions: 0,
     riskExposure: 'MEDIUM',
     trafficMultiplier: 1,
     latencyMultiplier: 1,
     costMultiplier: 1,
     modelFailureModel: null,
+    modelRerouted: false,
     budgetBreachProject: null,
     actionItems: buildInitialActionItems(),
     agents: buildInitialAgents(),
@@ -287,6 +352,9 @@ export function createInitialPreviewState(): PreviewPortfolioState {
         result: 'REVIEW REQUIRED',
       },
     ],
+    notifications: [],
+    activity: buildInitialActivity(),
+    workflow: { running: false, step: 0, totalSteps: 14, label: '' },
     lastWalkthroughAt: null,
   }
 }
@@ -304,8 +372,72 @@ export function subscribePreviewState(listener: () => void): () => void {
 }
 
 function commit(next: PreviewPortfolioState) {
-  state = next
+  state = bumpRevision(next)
   listeners.forEach((l) => l())
+}
+
+export function setWorkspacePeriod(period: WorkspacePeriod) {
+  commit({ ...state, period })
+}
+
+export function setWorkflowProgress(step: number, label: string, running = true) {
+  commit({
+    ...state,
+    workflow: { ...state.workflow, running, step, label, totalSteps: 14 },
+  })
+}
+
+export function clearWorkflowProgress() {
+  commit({
+    ...state,
+    workflow: { running: false, step: 0, totalSteps: 14, label: '' },
+  })
+}
+
+export function dismissNotification(id: string) {
+  commit({
+    ...state,
+    notifications: state.notifications.filter((n) => n.id !== id),
+  })
+}
+
+export function setPreviewScenarioWithFeedback(scenario: PreviewScenario) {
+  setPreviewScenario(scenario)
+  let activity = state.activity
+  let notifications = state.notifications
+  let agents = state.agents
+  let modelRerouted = state.modelRerouted
+
+  if (scenario === 'traffic_spike') {
+    activity = nextActivity('Anomaly Detection Agent', 'detected elevated traffic volatility', activity)
+    notifications = nextNotification('Traffic anomaly detected — review adaptive routing.', 'warning', notifications, state.revision)
+    agents = agents.map((a) =>
+      a.id === 'agent-anomaly' ? { ...a, status: 'ACTIVE', lastRun: 'Just now' } : a,
+    )
+  } else if (scenario === 'model_failure') {
+    activity = nextActivity('Routing Agent', 'rerouted affected workload', activity)
+    notifications = nextNotification('Model unavailable — traffic rerouted to alternate tier.', 'warning', notifications, state.revision)
+    modelRerouted = true
+  } else if (scenario === 'budget_breach') {
+    activity = nextActivity('Budget Agent', 'flagged budget threshold for Customer Support Copilot', activity)
+    notifications = nextNotification('Budget threshold approaching — governance review required.', 'warning', notifications, state.revision)
+  }
+
+  commit({ ...state, activity, notifications, agents, modelRerouted })
+}
+
+export function restoreFailedModel() {
+  if (!state.modelFailureModel) return
+  const activity = nextActivity('Routing Agent', 'restored primary model availability', state.activity)
+  const notifications = nextNotification('Primary model restored.', 'success', state.notifications, state.revision)
+  commit({
+    ...state,
+    modelFailureModel: null,
+    modelRerouted: false,
+    riskExposure: state.optimizationApplied ? 'LOW' : 'MEDIUM',
+    activity,
+    notifications,
+  })
 }
 
 export function resetPreviewState() {
@@ -313,7 +445,9 @@ export function resetPreviewState() {
 }
 
 export function applyPreviewOptimization() {
-  const next = { ...state, optimizationApplied: true }
+  const activity = nextActivity('Optimization Engine', 'applied portfolio adjustment', state.activity)
+  const notifications = nextNotification('Optimization executed — risk exposure reduced.', 'success', state.notifications, state.revision)
+  const next = { ...state, optimizationApplied: true, activity, notifications }
   next.monthlySpendUsd = PREVIEW_MONTHLY_SPEND_OPTIMIZED
   next.riskExposure = 'LOW'
   next.pendingActions = countOpenActions(next.actionItems)
@@ -447,12 +581,37 @@ export function executePreviewAction(id: string) {
     PREVIEW_MONTHLY_SPEND_OPTIMIZED,
     PREVIEW_MONTHLY_SPEND_BASE - Math.min(executedSavings, PREVIEW_MONTHLY_SPEND_BASE - PREVIEW_MONTHLY_SPEND_OPTIMIZED),
   )
+  const executed = items.filter((i) => i.payload.preview_stage === 'executed').length
+  const title = items.find((i) => i.id === id)?.payload.recommendation_title ?? 'Recommendation'
+  const activity = nextActivity('Optimization Engine', `executed ${title}`, state.activity)
+  const notifications = nextNotification('Routing optimization approved and executed.', 'success', state.notifications, state.revision)
   commit({
     ...state,
     actionItems: items,
     monthlySpendUsd: state.optimizationApplied ? PREVIEW_MONTHLY_SPEND_OPTIMIZED : spend,
     pendingActions: countOpenActions(items),
+    executedActions: executed,
+    activity,
+    notifications,
   })
+}
+
+export function approveAndExecuteAction(id: string) {
+  approvePreviewAction(id)
+  executePreviewAction(id)
+}
+
+export function bulkApproveAndExecute(ids: string[]) {
+  for (const id of ids) {
+    approvePreviewAction(id)
+    executePreviewAction(id)
+  }
+  pushNotificationBulk(`${ids.length} items approved and executed.`)
+}
+
+function pushNotificationBulk(message: string) {
+  const notifications = nextNotification(message, 'success', state.notifications, state.revision)
+  commit({ ...state, notifications })
 }
 
 export function rejectPreviewAction(id: string) {

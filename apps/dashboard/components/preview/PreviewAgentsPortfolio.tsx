@@ -1,14 +1,18 @@
 'use client'
 
-import { getPreviewState } from '@/lib/demo/store'
+import { useState } from 'react'
+import { getPreviewState, type PreviewAgentRuntime } from '@/lib/demo/store'
 import { usePreviewRevision } from '@/lib/demo/PreviewPortfolioProvider'
 import { Surface } from '@/components/ui/Surface'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { AgentRunDrawer } from './AgentRunDrawer'
+import { WorkspaceActivityFeed } from './WorkspaceActivityFeed'
 
 export function PreviewAgentsPortfolio() {
   const revision = usePreviewRevision()
   void revision
   const { agents } = getPreviewState()
+  const [runAgent, setRunAgent] = useState<PreviewAgentRuntime | null>(null)
 
   return (
     <Surface className="p-5 space-y-4">
@@ -19,7 +23,14 @@ export function PreviewAgentsPortfolio() {
       </p>
       <ul className="grid gap-3 md:grid-cols-2">
         {agents.map((a) => (
-          <li key={a.id} className="rounded-xl border border-graphite-200/80 p-4">
+          <li
+            key={a.id}
+            className="rounded-xl border border-graphite-200/80 p-4 cursor-pointer hover:border-graphite-300 transition-colors"
+            onClick={() => setRunAgent(a)}
+            onKeyDown={(e) => e.key === 'Enter' && setRunAgent(a)}
+            role="button"
+            tabIndex={0}
+          >
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold text-graphite-900">{a.name}</p>
               <StatusBadge tone={a.status === 'ACTIVE' ? 'success' : a.status === 'ALERT' ? 'danger' : 'neutral'}>
@@ -53,6 +64,8 @@ export function PreviewAgentsPortfolio() {
           </li>
         ))}
       </ul>
+      <WorkspaceActivityFeed compact />
+      <AgentRunDrawer agent={runAgent} open={!!runAgent} onClose={() => setRunAgent(null)} />
     </Surface>
   )
 }

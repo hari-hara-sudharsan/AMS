@@ -14,6 +14,7 @@ import { EFFORT_CHIP_CLASS, KIND_DISPLAY, KIND_EFFORT } from '../../../lib/forma
 import { isAmsPreviewMode } from '../../../lib/demo/mode';
 import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
 import { PreviewOptimizeHero } from '../../../components/preview/PreviewOptimizeHero';
+import { RecommendationDrawer } from '../../../components/preview/RecommendationDrawer';
 
 // Levers whose action items are proposed changes for a human to review and
 // apply manually (no live before/after preview computed client-side) rather
@@ -89,6 +90,7 @@ function OptimizeHub() {
   const [capturedYr, setCapturedMo] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<string>('cache');
   const [modalItem, setModalItem] = useState<ActionItemDetailResponse | null>(null);
+  const [previewRecId, setPreviewRecId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const userPickedTab = useRef(false);
 
@@ -321,7 +323,10 @@ function OptimizeHub() {
                   <div
                     key={item.id}
                     className="bg-white border border-slate-200/80 rounded-lg px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors group"
-                    onClick={() => handleRowClick(item)}
+                    onClick={() => {
+                      if (isAmsPreviewMode()) setPreviewRecId(item.id)
+                      else handleRowClick(item)
+                    }}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -367,6 +372,13 @@ function OptimizeHub() {
         onClose={() => setModalItem(null)}
         onRefresh={fetchItems}
       />
+      {isAmsPreviewMode() && (
+        <RecommendationDrawer
+          actionId={previewRecId}
+          open={!!previewRecId}
+          onClose={() => setPreviewRecId(null)}
+        />
+      )}
     </div>
   );
 }

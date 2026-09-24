@@ -34,6 +34,8 @@ import { DataBar } from './DataBar';
 import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
 import { isAmsPreviewMode } from '../../../lib/demo/mode';
 import { getPreviewProjectsResponse } from '../../../lib/demo/store';
+import { PREVIEW_PROJECTS } from '../../../lib/demo/portfolio';
+import { ProjectDetailDrawer } from '../../../components/preview/ProjectDetailDrawer';
 
 export function AttributionView() {
   const previewRevision = usePreviewRevision();
@@ -62,6 +64,7 @@ export function AttributionView() {
   const [reviewPendingPrefill, setReviewPendingPrefill] = useState<PendingAgent[]>([]);
   const [fixAgent, setFixAgent] = useState<AgentGateItem | null>(null);
   const [fixDiscoveredAgent, setFixDiscoveredAgent] = useState<PendingAgent | undefined>();
+  const [detailProjectKey, setDetailProjectKey] = useState<string | null>(null);
 
   const openDiscoveredAgents = useCallback((pending: PendingAgent[]) => {
     const reviewItems = pending.filter(item => item.status === 'active');
@@ -242,7 +245,30 @@ export function AttributionView() {
         ))}
       </div>
 
-      {tab === 'breakdown' && <BreakdownTab data={breakdown} loading={loading} dim={dim} setDim={setDim} />}
+      {tab === 'breakdown' && (
+        <BreakdownTab
+          data={breakdown}
+          loading={loading}
+          dim={dim}
+          setDim={setDim}
+          interactive={isAmsPreviewMode()}
+          onRowClick={
+            isAmsPreviewMode()
+              ? (tag) => {
+                  const byName = PREVIEW_PROJECTS.find((p) => p.name === tag || p.team === tag)
+                  if (byName) setDetailProjectKey(byName.key)
+                }
+              : undefined
+          }
+        />
+      )}
+      {isAmsPreviewMode() && (
+        <ProjectDetailDrawer
+          projectKey={detailProjectKey}
+          open={!!detailProjectKey}
+          onClose={() => setDetailProjectKey(null)}
+        />
+      )}
       {tab === 'chargeback' && <ChargebackTab data={chargeback} trend={trend} loading={loading} />}
       {tab === 'compliance' && <ComplianceTab data={compliance} gate={gate} loading={loading} onFixAgent={handleFixAgent} />}
     </div>

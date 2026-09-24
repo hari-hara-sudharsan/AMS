@@ -20,6 +20,7 @@ import {
   PREVIEW_TEAMS,
   PREVIEW_TOKEN_BILLIONS,
 } from './portfolio'
+import { periodScale } from './workspace'
 import { getPreviewState, type PreviewActionItem } from './store'
 
 const WINDOW = '30d'
@@ -33,12 +34,12 @@ function windowBounds() {
 
 function monthlySpend() {
   const s = getPreviewState()
-  return Math.round(s.monthlySpendUsd * s.costMultiplier)
+  return Math.round(s.monthlySpendUsd * s.costMultiplier * periodScale(s.period))
 }
 
 function taskCount() {
   const s = getPreviewState()
-  return Math.round(PREVIEW_REQUESTS_M * 1_000_000 * s.trafficMultiplier)
+  return Math.round(PREVIEW_REQUESTS_M * 1_000_000 * s.trafficMultiplier * periodScale(s.period))
 }
 
 function filterActions(project?: string, status?: string): PreviewActionItem[] {

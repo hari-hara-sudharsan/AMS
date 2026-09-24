@@ -9,7 +9,12 @@ import {
   markWalkthroughComplete,
   resetPreviewState,
   setPreviewScenario,
+  setPreviewScenarioWithFeedback,
+  restoreFailedModel,
+  setWorkflowProgress,
+  clearWorkflowProgress,
 } from '@/lib/demo/store'
+import { SAMPLE_ORG_NAME } from '@/lib/demo/workspace'
 import { previewKpis } from '@/lib/demo/responses'
 import {
   PREVIEW_MONTHLY_SAVINGS,
@@ -24,18 +29,20 @@ import { usePreviewRevision } from '@/lib/demo/PreviewPortfolioProvider'
 type Step = { label: string; ms: number }
 
 const FULL_WALKTHROUGH: Step[] = [
-  { label: 'Load enterprise portfolio', ms: 600 },
-  { label: 'Analyze AI spend', ms: 700 },
-  { label: 'Detect anomalies', ms: 650 },
-  { label: 'Identify optimization opportunities', ms: 800 },
-  { label: 'Generate recommendations', ms: 750 },
-  { label: 'Calculate projected savings', ms: 700 },
-  { label: 'Generate action items', ms: 650 },
-  { label: 'Evaluate governance policies', ms: 600 },
-  { label: 'Approve selected optimizations', ms: 700 },
-  { label: 'Apply portfolio changes', ms: 900 },
-  { label: 'Update portfolio economics', ms: 700 },
-  { label: 'Finalize impact summary', ms: 500 },
+  { label: 'Load enterprise portfolio', ms: 550 },
+  { label: 'Analyze AI spend', ms: 550 },
+  { label: 'Analyze usage', ms: 500 },
+  { label: 'Detect anomalies', ms: 550 },
+  { label: 'Analyze risk', ms: 500 },
+  { label: 'Identify optimization opportunities', ms: 600 },
+  { label: 'Generate recommendations', ms: 550 },
+  { label: 'Evaluate governance policies', ms: 500 },
+  { label: 'Generate action items', ms: 550 },
+  { label: 'Approve selected recommendations', ms: 600 },
+  { label: 'Execute optimization', ms: 700 },
+  { label: 'Recalculate economics', ms: 550 },
+  { label: 'Update risk posture', ms: 500 },
+  { label: 'Show final impact', ms: 450 },
 ]
 
 function fmtUsd(n: number) {
@@ -101,12 +108,10 @@ export function PreviewControlCenter({ compact = false }: { compact?: boolean })
       new Promise((r) => setTimeout(r, reducedMotion.current ? Math.min(ms, 120) : ms))
     for (let i = 0; i < FULL_WALKTHROUGH.length; i++) {
       setStepIndex(i)
+      setWorkflowProgress(i + 1, FULL_WALKTHROUGH[i].label)
       await delay(FULL_WALKTHROUGH[i].ms)
-      if (i === 3) setPreviewScenario('traffic_spike')
+      if (i === 3) setPreviewScenarioWithFeedback('traffic_spike')
       if (i === 4) setPreviewScenario('none')
-      if (i === 7) {
-        /* governance evaluated */
-      }
       if (i === 8) {
         const items = getPreviewState().actionItems.slice(0, 4)
         for (const item of items) approvePreviewAction(item.id)
@@ -118,6 +123,7 @@ export function PreviewControlCenter({ compact = false }: { compact?: boolean })
       }
     }
     markWalkthroughComplete()
+    clearWorkflowProgress()
     setRunning(false)
     setStepIndex(-1)
   }, [running])
@@ -148,8 +154,8 @@ export function PreviewControlCenter({ compact = false }: { compact?: boolean })
         <div>
           <p className="text-title-sm text-graphite-900">Portfolio walkthrough</p>
           <p className="mt-1 text-caption text-graphite-500 max-w-xl">
-            Run a guided enterprise economics sequence across spend, risk, governance, and action items — all
-            backed by one consistent illustrative portfolio.
+            {SAMPLE_ORG_NAME} — illustrative enterprise portfolio. Run a guided sequence across spend, risk,
+            governance, and action items from one shared workspace state.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -160,7 +166,7 @@ export function PreviewControlCenter({ compact = false }: { compact?: boolean })
             className="inline-flex items-center gap-2 rounded-xl bg-graphite-950 px-4 py-2.5 text-sm font-medium text-white shadow-ams-sm hover:bg-graphite-900 disabled:opacity-60"
           >
             <Play className="h-4 w-4" />
-            Run full walkthrough
+            Run full workflow
           </button>
           <button
             type="button"
@@ -206,7 +212,7 @@ export function PreviewControlCenter({ compact = false }: { compact?: boolean })
         </button>
         <button
           type="button"
-          onClick={() => setPreviewScenario('traffic_spike')}
+          onClick={() => setPreviewScenarioWithFeedback('traffic_spike')}
           className="inline-flex items-center gap-2 rounded-lg border border-graphite-200 px-3 py-2 text-sm text-graphite-700 hover:bg-canvas-50"
         >
           <Activity className="h-4 w-4" />
@@ -214,15 +220,24 @@ export function PreviewControlCenter({ compact = false }: { compact?: boolean })
         </button>
         <button
           type="button"
-          onClick={() => setPreviewScenario('model_failure')}
+          onClick={() => setPreviewScenarioWithFeedback('model_failure')}
           className="inline-flex items-center gap-2 rounded-lg border border-graphite-200 px-3 py-2 text-sm text-graphite-700 hover:bg-canvas-50"
         >
           <AlertTriangle className="h-4 w-4" />
           Model unavailable
         </button>
+        {getPreviewState().modelFailureModel && (
+          <button
+            type="button"
+            onClick={() => restoreFailedModel()}
+            className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-3 py-2 text-sm text-emerald-800 hover:bg-emerald-50"
+          >
+            Restore model
+          </button>
+        )}
         <button
           type="button"
-          onClick={() => setPreviewScenario('budget_breach')}
+          onClick={() => setPreviewScenarioWithFeedback('budget_breach')}
           className="inline-flex items-center gap-2 rounded-lg border border-graphite-200 px-3 py-2 text-sm text-graphite-700 hover:bg-canvas-50"
         >
           <Shield className="h-4 w-4" />

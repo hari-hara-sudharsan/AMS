@@ -22,6 +22,7 @@ import { titleForPath } from '../../lib/nav';
 import { isAmsPreviewMode } from '../../lib/demo/mode';
 import { PreviewPortfolioProvider } from '../../lib/demo/PreviewPortfolioProvider';
 import { PreviewWorkspaceBanner } from '../../components/preview/PreviewWorkspaceBanner';
+import { WorkspaceToastHost } from '../../components/preview/WorkspaceToastHost';
 
 type NavItem = {
   path: string;
@@ -188,6 +189,7 @@ export default function DemoShell({ children }: { children: React.ReactNode }) {
     <ProjectProvider>
       <div className="min-h-screen bg-canvas-50 text-graphite-900">
         {previewMode && <PreviewWorkspaceBanner />}
+        {previewMode && <WorkspaceToastHost />}
         {/* Mobile backdrop */}
         {mobileOpen && (
           <button

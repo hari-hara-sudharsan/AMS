@@ -1,14 +1,19 @@
 'use client'
 
-import { approvePreviewAction, executePreviewAction, getPreviewState, rejectPreviewAction } from '@/lib/demo/store'
+import { getPreviewState, rejectPreviewAction } from '@/lib/demo/store'
 import { usePreviewRevision } from '@/lib/demo/PreviewPortfolioProvider'
 import { Surface } from '@/components/ui/Surface'
 import { StatusBadge } from '@/components/ui/StatusBadge'
+import { useState } from 'react'
+import type { PreviewPolicyEvaluation } from '@/lib/demo/store'
+import { approveAndExecuteAction } from '@/lib/demo/store'
+import { GovernanceEvalDrawer } from './GovernanceEvalDrawer'
 
 export function PreviewGovernancePanel() {
   const revision = usePreviewRevision()
   const { policies, policyEvaluations, actionItems } = getPreviewState()
   void revision
+  const [evalOpen, setEvalOpen] = useState<PreviewPolicyEvaluation | null>(null)
   const open = actionItems.filter((i) => i.status === 'open')
 
   return (
@@ -29,7 +34,14 @@ export function PreviewGovernancePanel() {
         <p className="text-title-sm text-graphite-900">Policy evaluation</p>
         <div className="space-y-3">
           {policyEvaluations.map((e) => (
-            <div key={e.id} className="rounded-xl border border-graphite-200/80 p-4">
+            <div
+              key={e.id}
+              className="rounded-xl border border-graphite-200/80 p-4 cursor-pointer hover:bg-canvas-50"
+              onClick={() => setEvalOpen(e)}
+              onKeyDown={(ev) => ev.key === 'Enter' && setEvalOpen(e)}
+              role="button"
+              tabIndex={0}
+            >
               <p className="text-caption text-graphite-500 uppercase tracking-wide">Request</p>
               <p className="text-sm font-medium text-graphite-900">{e.requestLabel}</p>
               <p className="mt-2 text-caption text-graphite-500">Policy · {e.policy}</p>
@@ -70,10 +82,7 @@ export function PreviewGovernancePanel() {
                       <button
                         type="button"
                         className="rounded-lg bg-graphite-950 px-3 py-1.5 text-xs font-medium text-white"
-                        onClick={() => {
-                          approvePreviewAction(item.id)
-                          executePreviewAction(item.id)
-                        }}
+                        onClick={() => approveAndExecuteAction(item.id)}
                       >
                         Approve
                       </button>
@@ -92,6 +101,7 @@ export function PreviewGovernancePanel() {
           })}
         </ul>
       </Surface>
+      <GovernanceEvalDrawer evaluation={evalOpen} open={!!evalOpen} onClose={() => setEvalOpen(null)} />
     </div>
   )
 }

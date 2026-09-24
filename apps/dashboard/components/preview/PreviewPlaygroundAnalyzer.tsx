@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { analyzePlaygroundPrompt } from '@/lib/demo/workspace'
 import { Surface } from '@/components/ui/Surface'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 
@@ -8,31 +9,14 @@ const DEFAULT_PROMPT = 'Summarize the latest customer claim.'
 
 export function PreviewPlaygroundAnalyzer() {
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT)
-  const [result, setResult] = useState<null | {
-    intent: string
-    complexity: string
-    model: string
-    cost: number
-    risk: string
-    policy: string
-    response: string
-  }>(null)
+  const [result, setResult] = useState<ReturnType<typeof analyzePlaygroundPrompt> | null>(null)
   const [running, setRunning] = useState(false)
 
   const analyze = async () => {
     setRunning(true)
     setResult(null)
     await new Promise((r) => setTimeout(r, 900))
-    setResult({
-      intent: 'Document summarization',
-      complexity: 'Medium',
-      model: 'Claude Sonnet',
-      cost: 0.018,
-      risk: 'Low',
-      policy: 'PASS',
-      response:
-        'Illustrative summary: the claim involves property damage with moderate complexity; recommended next steps include document verification and adjuster review. (Sample output — no live model was invoked.)',
-    })
+    setResult(analyzePlaygroundPrompt(prompt))
     setRunning(false)
   }
 
@@ -63,8 +47,9 @@ export function PreviewPlaygroundAnalyzer() {
             <StatusBadge tone="success">Policy · {result.policy}</StatusBadge>
           </div>
           <p>Recommended model · {result.model}</p>
-          <p>Estimated cost · ${result.cost.toFixed(3)}</p>
+          <p>Estimated cost · ${result.estimatedCostUsd.toFixed(3)}</p>
           <p>Risk · {result.risk}</p>
+          <p>Routing · {result.routing}</p>
           <p className="text-graphite-600 border-t border-graphite-200 pt-3">{result.response}</p>
         </div>
       )}
