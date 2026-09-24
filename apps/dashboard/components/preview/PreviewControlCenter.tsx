@@ -245,9 +245,14 @@ export function PreviewControlCenter({ compact = false }: { compact?: boolean })
         </button>
       </div>
 
-      {running && stepIndex >= 0 && (
+      {(running || getPreviewState().workflow.running) && stepIndex >= 0 && (
         <p className="text-sm text-accent-700 animate-pulse" aria-live="polite">
           Step {stepIndex + 1} of {FULL_WALKTHROUGH.length}: {FULL_WALKTHROUGH[stepIndex].label}…
+        </p>
+      )}
+      {getPreviewState().workflow.running && stepIndex < 0 && (
+        <p className="text-sm text-graphite-600" aria-live="polite">
+          {getPreviewState().workflow.label}
         </p>
       )}
 

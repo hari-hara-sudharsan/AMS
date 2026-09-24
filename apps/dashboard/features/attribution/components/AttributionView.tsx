@@ -33,6 +33,8 @@ import { ComplianceTab } from './ComplianceTab';
 import { DataBar } from './DataBar';
 import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
 import { isAmsPreviewMode } from '../../../lib/demo/mode';
+import { setWorkspacePeriod } from '../../../lib/demo/store';
+import type { WorkspacePeriod } from '../../../lib/demo/workspace';
 import { getPreviewProjectsResponse } from '../../../lib/demo/store';
 import { PREVIEW_PROJECTS } from '../../../lib/demo/portfolio';
 import { ProjectDetailDrawer } from '../../../components/preview/ProjectDetailDrawer';
@@ -182,6 +184,11 @@ export function AttributionView() {
   }, [project, projects, timeWindow, tab, timeRange, previewRevision]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!isAmsPreviewMode()) return
+    setWorkspacePeriod(timeWindow as WorkspacePeriod)
+  }, [timeWindow])
 
   return (
     <div className="space-y-6">
