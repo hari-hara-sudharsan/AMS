@@ -86,7 +86,9 @@ export async function POST(request: NextRequest) {
   })
 
   const nextPath = resolveLoginNextPath(nextRaw)
-  const shouldRedirect = redirectAfterLogin || !request.headers.get('content-type')?.includes('application/json')
+  const shouldRedirect =
+    redirectAfterLogin ||
+    !(request.headers.get('content-type') ?? '').includes('application/json')
 
   if (shouldRedirect) {
     const res = NextResponse.redirect(new URL(nextPath, request.url), 303)
