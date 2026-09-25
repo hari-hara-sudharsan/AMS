@@ -11,7 +11,13 @@ $Files = @(
   "apps/dashboard/lib/auth/sampleUser.ts",
   "apps/dashboard/lib/auth/session.ts",
   "apps/dashboard/lib/auth/loginNextPath.ts",
-  "apps/dashboard/lib/auth/parseLoginRequest.ts"
+  "apps/dashboard/lib/auth/parseLoginRequest.ts",
+  "apps/dashboard/__tests__/auth-sample-login.test.ts",
+  "apps/dashboard/__tests__/auth-login-flow.test.ts",
+  "apps/dashboard/__tests__/session-token.test.ts",
+  "apps/dashboard/__tests__/login-next-path.test.ts",
+  "apps/dashboard/__tests__/sample-user-passwords.test.ts",
+  "apps/dashboard/__tests__/no-merge-conflict-markers.test.ts"
 )
 
 Set-Location (Split-Path $PSScriptRoot -Parent)

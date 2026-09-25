@@ -10,6 +10,9 @@ const AUTH_PATHS = [
   'lib/auth/session.ts',
   'lib/auth/loginNextPath.ts',
   'lib/auth/parseLoginRequest.ts',
+  '__tests__/auth-sample-login.test.ts',
+  '__tests__/auth-login-flow.test.ts',
+  '__tests__/session-token.test.ts',
 ]
 
 const MARKER = /^(<<<<<<<|=======|>>>>>>>)/m
