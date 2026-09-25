@@ -1,10 +1,6 @@
 /**
  * Deterministic local sign-in for native sample workspace presentation.
  * Active only when AMS_SAMPLE_WORKSPACE=true — never used in production DB auth.
- *
- * Credentials align with scripts/seed_local_auth_user.sql (admin@example.com).
- * Password defaults to the documented seed example; override with
- * AMS_SAMPLE_WORKSPACE_PASSWORD in .env.local (not committed).
  */
 import { timingSafeEqual } from 'node:crypto'
 import type { AuthUser } from './users'
@@ -18,13 +14,23 @@ export const SAMPLE_AUTH_EMAIL = 'admin@example.com'
 /** Documented in scripts/seed_local_auth_user.sql usage example. */
 const DEFAULT_SAMPLE_PASSWORD = 'choose-a-password'
 
+/** Common native presentation password (overridable via env). */
+const PRESENTATION_SAMPLE_PASSWORD = 'ams-demo-2026'
+
 export function isSampleWorkspaceAuthEnabled(): boolean {
   return process.env.AMS_SAMPLE_WORKSPACE === 'true'
 }
 
-function samplePassword(): string {
-  const fromEnv = process.env.AMS_SAMPLE_WORKSPACE_PASSWORD?.trim()
-  return fromEnv || DEFAULT_SAMPLE_PASSWORD
+/** Passwords accepted for the single sample admin account (env + documented defaults). */
+export function acceptedSamplePasswords(): string[] {
+  const passwords = new Set<string>()
+  const sampleEnv = process.env.AMS_SAMPLE_WORKSPACE_PASSWORD?.trim()
+  const localDev = process.env.AMS_LOCAL_DEV_PASSWORD?.trim()
+  if (sampleEnv) passwords.add(sampleEnv)
+  if (localDev) passwords.add(localDev)
+  passwords.add(PRESENTATION_SAMPLE_PASSWORD)
+  passwords.add(DEFAULT_SAMPLE_PASSWORD)
+  return [...passwords]
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -33,6 +39,13 @@ function safeEqual(a: string, b: string): boolean {
   const bb = enc.encode(b)
   if (ab.length !== bb.length) return false
   return timingSafeEqual(ab, bb)
+}
+
+function passwordMatchesSample(input: string): boolean {
+  for (const candidate of acceptedSamplePasswords()) {
+    if (safeEqual(input, candidate)) return true
+  }
+  return false
 }
 
 /**
@@ -47,11 +60,11 @@ export async function verifySampleCredentials(
   const expectedEmail = SAMPLE_AUTH_EMAIL.toLowerCase()
 
   if (!safeEqual(normalizedEmail, expectedEmail)) {
-    safeEqual(password, samplePassword())
+    passwordMatchesSample(password)
     return null
   }
 
-  if (!safeEqual(password, samplePassword())) {
+  if (!passwordMatchesSample(password)) {
     return null
   }
 

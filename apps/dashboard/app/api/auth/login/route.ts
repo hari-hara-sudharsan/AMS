@@ -2,12 +2,11 @@
  * POST /api/auth/login — authenticate against the neuroenterprise `app_user`
  * table and set a signed HTTP-only session cookie.
  *
- * Node.js runtime (uses pg + bcryptjs). Body: { email, password }.
- * Always returns a generic error on failure — never reveals whether the email
- * exists, is inactive, or the password was wrong.
+ * Accepts JSON (API/tests) or form POST (browser login form).
  */
 import { type NextRequest, NextResponse } from 'next/server'
 import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
+import { parseLoginRequest } from '@/lib/auth/parseLoginRequest'
 import { isSampleWorkspaceAuthEnabled, verifySampleCredentials } from '@/lib/auth/sampleUser'
 import { verifyCredentials } from '@/lib/auth/users'
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth/session'
@@ -20,7 +19,6 @@ function sessionCookieSecure(request: NextRequest): boolean {
   const proto = request.headers.get('x-forwarded-proto')
   if (proto) return proto === 'https'
   const host = (request.headers.get('host') ?? '').toLowerCase()
-  // Local `pnpm start` on http://localhost must still receive the session cookie.
   if (host.startsWith('localhost') || host.startsWith('127.0.0.1')) return false
   return true
 }
@@ -46,11 +44,11 @@ export async function POST(request: NextRequest) {
   let redirectAfterLogin = false
   let nextRaw: string | undefined
   try {
-    const body = await request.json()
-    email = typeof body?.email === 'string' ? body.email.trim() : ''
-    password = typeof body?.password === 'string' ? body.password : ''
-    redirectAfterLogin = body?.redirect === true
-    nextRaw = typeof body?.next === 'string' ? body.next : undefined
+    const parsed = await parseLoginRequest(request)
+    email = parsed.email
+    password = parsed.password
+    redirectAfterLogin = parsed.redirectAfterLogin
+    nextRaw = parsed.nextRaw
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
@@ -71,6 +69,13 @@ export async function POST(request: NextRequest) {
   }
 
   if (!user) {
+    const isFormLogin = !(request.headers.get('content-type') ?? '').includes('application/json')
+    if (isFormLogin) {
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('error', 'invalid')
+      loginUrl.searchParams.set('next', resolveLoginNextPath(nextRaw))
+      return NextResponse.redirect(loginUrl, 303)
+    }
     return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 })
   }
 
@@ -80,8 +85,10 @@ export async function POST(request: NextRequest) {
     admin: user.isSuperAdmin,
   })
 
-  if (redirectAfterLogin) {
-    const nextPath = resolveLoginNextPath(nextRaw)
+  const nextPath = resolveLoginNextPath(nextRaw)
+  const shouldRedirect = redirectAfterLogin || !request.headers.get('content-type')?.includes('application/json')
+
+  if (shouldRedirect) {
     const res = NextResponse.redirect(new URL(nextPath, request.url), 303)
     return withSessionCookie(res, token, request)
   }

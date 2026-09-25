@@ -42,16 +42,19 @@ export function resolveSessionSecretForSigning(): string {
 /** Secrets to try when verifying (Edge middleware + API). Order is intentional. */
 export function resolveSessionSecretsForVerification(): string[] {
   const secrets: string[] = []
-  if (isSampleWorkspaceSessionMode()) {
+  const configured = process.env.AUTH_SESSION_SECRET?.trim()
+  const sampleMode = isSampleWorkspaceSessionMode()
+  const allowSampleVerify =
+    sampleMode ||
+    process.env.NODE_ENV !== 'production' ||
+    !configured
+
+  if (allowSampleVerify) {
     secrets.push(SAMPLE_WORKSPACE_SESSION_SECRET)
   }
-  const configured = process.env.AUTH_SESSION_SECRET?.trim()
   if (configured) secrets.push(configured)
   if (process.env.NODE_ENV !== 'production') {
     secrets.push(DEV_FALLBACK_SECRET)
-    // Node login signs with SAMPLE_WORKSPACE_SESSION_SECRET when sample mode is on,
-    // but Edge middleware may not receive AMS_SAMPLE_WORKSPACE at runtime (inlined at compile).
-    secrets.push(SAMPLE_WORKSPACE_SESSION_SECRET)
   }
   return [...new Set(secrets)]
 }

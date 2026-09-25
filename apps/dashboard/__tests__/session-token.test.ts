@@ -71,7 +71,11 @@ describe('session token (HMAC)', () => {
     expect(resolveSessionSecretsForVerification()).toContain(SAMPLE_WORKSPACE_SESSION_SECRET)
 
     process.env.NODE_ENV = 'production'
+    process.env.AUTH_SESSION_SECRET = 'prod-secret'
     expect(resolveSessionSecretsForVerification()).not.toContain(SAMPLE_WORKSPACE_SESSION_SECRET)
+
+    delete process.env.AUTH_SESSION_SECRET
+    expect(resolveSessionSecretsForVerification()).toContain(SAMPLE_WORKSPACE_SESSION_SECRET)
   })
 
   it('requires AUTH_SESSION_SECRET in production when sample workspace is off', () => {

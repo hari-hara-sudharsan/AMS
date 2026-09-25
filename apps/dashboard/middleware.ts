@@ -8,12 +8,22 @@
  * via the matcher below.
  */
 import { type NextRequest, NextResponse } from 'next/server'
+import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/auth/session'
 
 const PUBLIC_PATHS = ['/login', '/api/auth/login', '/api/auth/logout']
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+
+  if (pathname === '/login') {
+    const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)
+    if (session) {
+      const dest = resolveLoginNextPath(request.nextUrl.searchParams.get('next'))
+      return NextResponse.redirect(new URL(dest, request.url))
+    }
+    return NextResponse.next()
+  }
 
   const isPublic = PUBLIC_PATHS.some(
     (p) => pathname === p || pathname.startsWith(p + '/'),

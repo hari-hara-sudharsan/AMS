@@ -8,49 +8,18 @@ import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
 function LoginForm() {
   const searchParams = useSearchParams()
   const nextPath = resolveLoginNextPath(searchParams.get('next'))
+  const authError = searchParams.get('error') === 'invalid'
+    ? 'Invalid email or password'
+    : ''
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [error, setError] = useState(authError)
   const [loading, setLoading] = useState(false)
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  function handleSubmit() {
     setError('')
     setLoading(true)
-    try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        credentials: 'same-origin',
-        redirect: 'manual',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email,
-          password,
-          next: nextPath,
-          redirect: true,
-        }),
-      })
-      if (res.status === 303 || res.status === 302 || res.status === 307) {
-        const location = res.headers.get('Location')
-        if (location) {
-          window.location.assign(location)
-        } else {
-          window.location.assign(nextPath)
-        }
-        return
-      }
-      if (res.ok) {
-        window.location.assign(nextPath)
-        return
-      }
-      const data = await res.json().catch(() => ({}))
-      setError(data?.error || 'Login failed. Please try again.')
-    } catch {
-      setError('Network error. Please try again.')
-    } finally {
-      setLoading(false)
-    }
   }
 
   return (
@@ -96,13 +65,21 @@ function LoginForm() {
           <h2 className="text-display-sm text-graphite-950 tracking-tight">Sign in</h2>
           <p className="mt-2 text-body-md text-graphite-500">Use your account to continue.</p>
 
-          <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+          <form
+            method="POST"
+            action="/api/auth/login"
+            className="mt-8 space-y-5"
+            onSubmit={handleSubmit}
+          >
+            <input type="hidden" name="redirect" value="true" />
+            <input type="hidden" name="next" value={nextPath} />
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-graphite-800 mb-1.5">
                 Email
               </label>
               <input
                 id="email"
+                name="email"
                 type="email"
                 autoComplete="username"
                 required
@@ -119,6 +96,7 @@ function LoginForm() {
               </label>
               <input
                 id="password"
+                name="password"
                 type="password"
                 autoComplete="current-password"
                 required

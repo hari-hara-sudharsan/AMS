@@ -43,6 +43,28 @@ describe('login → session → protected route', () => {
     expect(overviewRes.status).toBe(200)
   })
 
+  it('form POST login redirects to overview with session cookie', async () => {
+    const body = new URLSearchParams({
+      email: SAMPLE_AUTH_EMAIL,
+      password: 'ams-demo-2026',
+      next: '/overview',
+      redirect: 'true',
+    })
+    const loginRes = await POST(
+      new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        body: body.toString(),
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded',
+          host: 'localhost:3000',
+        },
+      }),
+    )
+    expect(loginRes.status).toBe(303)
+    expect(loginRes.headers.get('location')).toContain('/overview')
+    expect(loginRes.cookies.get(SESSION_COOKIE)?.value).toBeTruthy()
+  })
+
   it('redirect login returns 303 with session cookie and safe Location', async () => {
     const loginRes = await POST(
       new NextRequest('http://localhost:3000/api/auth/login', {
