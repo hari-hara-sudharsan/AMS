@@ -3,10 +3,11 @@
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
+import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
 
 function LoginForm() {
   const searchParams = useSearchParams()
-  const nextPath = searchParams.get('next') || '/overview'
+  const nextPath = resolveLoginNextPath(searchParams.get('next'))
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -20,11 +21,12 @@ function LoginForm() {
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       })
       if (res.ok) {
-        window.location.assign(nextPath)
+        window.location.replace(nextPath)
         return
       }
       const data = await res.json().catch(() => ({}))

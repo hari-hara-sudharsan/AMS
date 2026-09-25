@@ -7,6 +7,7 @@
  * exists, is inactive, or the password was wrong.
  */
 import { type NextRequest, NextResponse } from 'next/server'
+import { isSampleWorkspaceAuthEnabled, verifySampleCredentials } from '@/lib/auth/sampleUser'
 import { verifyCredentials } from '@/lib/auth/users'
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth/session'
 
@@ -30,7 +31,9 @@ export async function POST(request: NextRequest) {
 
   let user
   try {
-    user = await verifyCredentials(email, password)
+    user = isSampleWorkspaceAuthEnabled()
+      ? await verifySampleCredentials(email, password)
+      : await verifyCredentials(email, password)
   } catch (err) {
     const e = err as Error & { code?: string }
     console.error('[auth] login error:', e.message, e.code ? `code=${e.code}` : '')
