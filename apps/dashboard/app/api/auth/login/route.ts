@@ -7,6 +7,7 @@
  * exists, is inactive, or the password was wrong.
  */
 import { type NextRequest, NextResponse } from 'next/server'
+import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
 import { isSampleWorkspaceAuthEnabled, verifySampleCredentials } from '@/lib/auth/sampleUser'
 import { verifyCredentials } from '@/lib/auth/users'
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth/session'
@@ -14,13 +15,42 @@ import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth/
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
+function sessionCookieSecure(request: NextRequest): boolean {
+  if (process.env.NODE_ENV !== 'production') return false
+  const proto = request.headers.get('x-forwarded-proto')
+  if (proto) return proto === 'https'
+  const host = (request.headers.get('host') ?? '').toLowerCase()
+  // Local `pnpm start` on http://localhost must still receive the session cookie.
+  if (host.startsWith('localhost') || host.startsWith('127.0.0.1')) return false
+  return true
+}
+
+function withSessionCookie(
+  response: NextResponse,
+  token: string,
+  request: NextRequest,
+): NextResponse {
+  response.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: sessionCookieSecure(request),
+    sameSite: 'lax',
+    path: '/',
+    maxAge: SESSION_MAX_AGE,
+  })
+  return response
+}
+
 export async function POST(request: NextRequest) {
   let email = ''
   let password = ''
+  let redirectAfterLogin = false
+  let nextRaw: string | undefined
   try {
     const body = await request.json()
     email = typeof body?.email === 'string' ? body.email.trim() : ''
     password = typeof body?.password === 'string' ? body.password : ''
+    redirectAfterLogin = body?.redirect === true
+    nextRaw = typeof body?.next === 'string' ? body.next : undefined
   } catch {
     return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
   }
@@ -50,15 +80,14 @@ export async function POST(request: NextRequest) {
     admin: user.isSuperAdmin,
   })
 
+  if (redirectAfterLogin) {
+    const nextPath = resolveLoginNextPath(nextRaw)
+    const res = NextResponse.redirect(new URL(nextPath, request.url), 303)
+    return withSessionCookie(res, token, request)
+  }
+
   const res = NextResponse.json({
     user: { email: user.email, isSuperAdmin: user.isSuperAdmin },
   })
-  res.cookies.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/',
-    maxAge: SESSION_MAX_AGE,
-  })
-  return res
+  return withSessionCookie(res, token, request)
 }

@@ -22,11 +22,26 @@ function LoginForm() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         credentials: 'same-origin',
+        redirect: 'manual',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email,
+          password,
+          next: nextPath,
+          redirect: true,
+        }),
       })
+      if (res.status === 303 || res.status === 302 || res.status === 307) {
+        const location = res.headers.get('Location')
+        if (location) {
+          window.location.assign(location)
+        } else {
+          window.location.assign(nextPath)
+        }
+        return
+      }
       if (res.ok) {
-        window.location.replace(nextPath)
+        window.location.assign(nextPath)
         return
       }
       const data = await res.json().catch(() => ({}))

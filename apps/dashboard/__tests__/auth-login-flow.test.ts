@@ -43,6 +43,24 @@ describe('login → session → protected route', () => {
     expect(overviewRes.status).toBe(200)
   })
 
+  it('redirect login returns 303 with session cookie and safe Location', async () => {
+    const loginRes = await POST(
+      new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: SAMPLE_AUTH_EMAIL,
+          password: 'ams-demo-2026',
+          next: '/overview',
+          redirect: true,
+        }),
+        headers: { 'content-type': 'application/json', host: 'localhost:3000' },
+      }),
+    )
+    expect(loginRes.status).toBe(303)
+    expect(loginRes.headers.get('location')).toBe('http://localhost:3000/overview')
+    expect(loginRes.cookies.get(SESSION_COOKIE)?.value).toBeTruthy()
+  })
+
   it('sample login cookie is accepted by middleware for /overview', async () => {
     const loginRes = await POST(
       new NextRequest('http://localhost:3000/api/auth/login', {
