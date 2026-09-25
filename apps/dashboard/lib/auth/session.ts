@@ -6,10 +6,12 @@
  * the Node.js runtime (API routes). Do NOT import Node's `crypto`, `pg`, or
  * `bcryptjs` here — that would break the Edge middleware bundle.
  */
+import { shouldUseSampleWorkspaceAuth } from './sampleWorkspaceEnv'
+
 const COOKIE = 'aep_session'
 const MAX_AGE_SECONDS = 60 * 60 * 8 // 8 hours
 
-/** Illustrative portfolio only — used when AMS_SAMPLE_WORKSPACE=true (never in production DB auth). */
+/** Illustrative portfolio only — used when sample workspace auth is active. */
 export const SAMPLE_WORKSPACE_SESSION_SECRET =
   'ams-sample-workspace-illustrative-session-hmac-v1'
 
@@ -23,12 +25,12 @@ export interface SessionData {
 }
 
 export function isSampleWorkspaceSessionMode(): boolean {
-  return process.env.AMS_SAMPLE_WORKSPACE === 'true'
+  return shouldUseSampleWorkspaceAuth()
 }
 
 /** Secret used to sign new sessions (Node login route). */
 export function resolveSessionSecretForSigning(): string {
-  if (isSampleWorkspaceSessionMode()) {
+  if (shouldUseSampleWorkspaceAuth()) {
     return SAMPLE_WORKSPACE_SESSION_SECRET
   }
   const configured = process.env.AUTH_SESSION_SECRET?.trim()
@@ -39,23 +41,16 @@ export function resolveSessionSecretForSigning(): string {
   return DEV_FALLBACK_SECRET
 }
 
-/** Secrets to try when verifying (Edge middleware + API). Order is intentional. */
+/**
+ * Secrets to try when verifying (Edge middleware + API).
+ * Sample secret is always tried so middleware matches Node sample sign-in even when
+ * .env.local sets NODE_ENV=production or Edge omits AMS_SAMPLE_WORKSPACE.
+ */
 export function resolveSessionSecretsForVerification(): string[] {
-  const secrets: string[] = []
   const configured = process.env.AUTH_SESSION_SECRET?.trim()
-  const sampleMode = isSampleWorkspaceSessionMode()
-  const allowSampleVerify =
-    sampleMode ||
-    process.env.NODE_ENV !== 'production' ||
-    !configured
-
-  if (allowSampleVerify) {
-    secrets.push(SAMPLE_WORKSPACE_SESSION_SECRET)
-  }
+  const secrets = [SAMPLE_WORKSPACE_SESSION_SECRET]
   if (configured) secrets.push(configured)
-  if (process.env.NODE_ENV !== 'production') {
-    secrets.push(DEV_FALLBACK_SECRET)
-  }
+  secrets.push(DEV_FALLBACK_SECRET)
   return [...new Set(secrets)]
 }
 

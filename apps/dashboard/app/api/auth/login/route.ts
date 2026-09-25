@@ -7,7 +7,8 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
 import { parseLoginRequest } from '@/lib/auth/parseLoginRequest'
-import { isSampleWorkspaceAuthEnabled, verifySampleCredentials } from '@/lib/auth/sampleUser'
+import { verifySampleCredentials } from '@/lib/auth/sampleUser'
+import { shouldUseSampleWorkspaceAuth } from '@/lib/auth/sampleWorkspaceEnv'
 import { verifyCredentials } from '@/lib/auth/users'
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth/session'
 
@@ -23,19 +24,14 @@ function sessionCookieSecure(request: NextRequest): boolean {
   return true
 }
 
-function withSessionCookie(
-  response: NextResponse,
-  token: string,
-  request: NextRequest,
-): NextResponse {
-  response.cookies.set(SESSION_COOKIE, token, {
+function sessionCookieOptions(request: NextRequest) {
+  return {
     httpOnly: true,
     secure: sessionCookieSecure(request),
-    sameSite: 'lax',
+    sameSite: 'lax' as const,
     path: '/',
     maxAge: SESSION_MAX_AGE,
-  })
-  return response
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -59,7 +55,7 @@ export async function POST(request: NextRequest) {
 
   let user
   try {
-    user = isSampleWorkspaceAuthEnabled()
+    user = shouldUseSampleWorkspaceAuth()
       ? await verifySampleCredentials(email, password)
       : await verifyCredentials(email, password)
   } catch (err) {
@@ -91,12 +87,14 @@ export async function POST(request: NextRequest) {
     !(request.headers.get('content-type') ?? '').includes('application/json')
 
   if (shouldRedirect) {
-    const res = NextResponse.redirect(new URL(nextPath, request.url), 303)
-    return withSessionCookie(res, token, request)
+    const response = NextResponse.redirect(new URL(nextPath, request.url), 303)
+    response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(request))
+    return response
   }
 
-  const res = NextResponse.json({
+  const response = NextResponse.json({
     user: { email: user.email, isSuperAdmin: user.isSuperAdmin },
   })
-  return withSessionCookie(res, token, request)
+  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(request))
+  return response
 }

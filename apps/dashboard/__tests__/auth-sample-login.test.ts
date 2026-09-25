@@ -32,8 +32,10 @@ describe('sample workspace authentication', () => {
     Object.assign(process.env, snapshot)
   })
 
-  it('enables sample auth only when AMS_SAMPLE_WORKSPACE is true', () => {
+  it('enables sample auth flag when AMS_SAMPLE_WORKSPACE is truthy', () => {
     process.env.AMS_SAMPLE_WORKSPACE = 'true'
+    expect(isSampleWorkspaceAuthEnabled()).toBe(true)
+    process.env.AMS_SAMPLE_WORKSPACE = '1'
     expect(isSampleWorkspaceAuthEnabled()).toBe(true)
     process.env.AMS_SAMPLE_WORKSPACE = 'false'
     expect(isSampleWorkspaceAuthEnabled()).toBe(false)
@@ -120,6 +122,7 @@ describe('sample workspace authentication', () => {
 
   it('production mode still requires database configuration', async () => {
     process.env.AMS_SAMPLE_WORKSPACE = 'false'
+    process.env.NODE_ENV = 'production'
     delete process.env.NEURO_DATABASE_URL
     const req = new NextRequest('http://localhost:3000/api/auth/login', {
       method: 'POST',

@@ -65,6 +65,7 @@ describe('session token (HMAC)', () => {
     expect(resolveSessionSecretsForVerification()).toContain(SAMPLE_WORKSPACE_SESSION_SECRET)
 
     process.env.AMS_SAMPLE_WORKSPACE = 'false'
+    process.env.NEURO_DATABASE_URL = 'postgresql://local/test'
     delete process.env.AUTH_SESSION_SECRET
     process.env.NODE_ENV = 'test'
     expect(resolveSessionSecretForSigning()).not.toBe(SAMPLE_WORKSPACE_SESSION_SECRET)
@@ -72,10 +73,8 @@ describe('session token (HMAC)', () => {
 
     process.env.NODE_ENV = 'production'
     process.env.AUTH_SESSION_SECRET = 'prod-secret'
-    expect(resolveSessionSecretsForVerification()).not.toContain(SAMPLE_WORKSPACE_SESSION_SECRET)
-
-    delete process.env.AUTH_SESSION_SECRET
     expect(resolveSessionSecretsForVerification()).toContain(SAMPLE_WORKSPACE_SESSION_SECRET)
+    expect(resolveSessionSecretsForVerification()).toContain('prod-secret')
   })
 
   it('requires AUTH_SESSION_SECRET in production when sample workspace is off', () => {

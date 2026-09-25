@@ -4,6 +4,7 @@
  */
 import { timingSafeEqual } from 'node:crypto'
 import type { AuthUser } from './users'
+import { isSampleWorkspaceEnvEnabled } from './sampleWorkspaceEnv'
 
 /** Stable UUID for the illustrative admin session (not a real DB row). */
 export const SAMPLE_AUTH_USER_ID = 'b1000001-0000-4000-8000-000000000099'
@@ -18,7 +19,7 @@ const DEFAULT_SAMPLE_PASSWORD = 'choose-a-password'
 const PRESENTATION_SAMPLE_PASSWORD = 'ams-demo-2026'
 
 export function isSampleWorkspaceAuthEnabled(): boolean {
-  return process.env.AMS_SAMPLE_WORKSPACE === 'true'
+  return isSampleWorkspaceEnvEnabled()
 }
 
 /** Passwords accepted for the single sample admin account (env + documented defaults). */
