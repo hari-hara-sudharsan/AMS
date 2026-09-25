@@ -211,6 +211,8 @@ services:
     build:
       context: ./apps/dashboard
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_AMS_DEMO_MODE: ${NEXT_PUBLIC_AMS_DEMO_MODE:-false}
     ports:
       - "3000:3000"
     environment:
@@ -231,6 +233,8 @@ services:
       - AUTH_SESSION_SECRET=${AUTH_SESSION_SECRET:-}
       # Illustrative enterprise portfolio for product walkthroughs (off by default).
       - NEXT_PUBLIC_AMS_DEMO_MODE=${NEXT_PUBLIC_AMS_DEMO_MODE:-false}
+      # Runtime server flag (works without rebuilding client bundle when demo mode is on).
+      - AMS_SAMPLE_WORKSPACE=${AMS_SAMPLE_WORKSPACE:-${NEXT_PUBLIC_AMS_DEMO_MODE:-false}}
     depends_on:
       postgres:
         condition: service_healthy

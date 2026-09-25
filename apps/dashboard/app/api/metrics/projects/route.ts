@@ -10,8 +10,13 @@
 // because a stray tagged trace showed up. Falls back to KNOWN_PROJECTS if the
 // control plane is unreachable so the picker is never empty on a fresh deploy.
 import { PLAYGROUND_EXCLUDED_PROJECT_KEYS } from '@/lib/register-project'
+import { isSampleWorkspaceEnvEnabled } from '@/lib/demo/sampleWorkspace'
+import { sampleProjectsResponse } from '@/lib/demo/serverResponses'
 
 export async function GET() {
+  if (isSampleWorkspaceEnvEnabled()) {
+    return Response.json(sampleProjectsResponse())
+  }
   const cpBase = process.env.CONTROL_PLANE_URL ?? 'http://localhost:8003'
 
   const features = (process.env.KNOWN_FEATURES ?? '')

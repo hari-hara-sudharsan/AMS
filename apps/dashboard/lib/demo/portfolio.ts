@@ -62,7 +62,7 @@ export const PREVIEW_PROJECTS: PreviewProject[] = [
     id: PREVIEW_PROJECT_IDS['customer-support-copilot'],
     name: 'Customer Support Copilot',
     owner: 'Priya N.',
-    team: 'Customer Ops',
+    team: 'Customer Operations',
     primaryModel: 'GPT-4.1',
     monthlyCostUsd: 38_240,
     requests: 1_120_000,
@@ -142,7 +142,7 @@ export const PREVIEW_PROJECTS: PreviewProject[] = [
     id: PREVIEW_PROJECT_IDS['claims-intelligence'],
     name: 'Claims Intelligence',
     owner: 'Sofia L.',
-    team: 'Customer Ops',
+    team: 'Customer Operations',
     primaryModel: 'Gemini',
     monthlyCostUsd: 14_600,
     requests: 280_000,
@@ -155,7 +155,7 @@ export const PREVIEW_PROJECTS: PreviewProject[] = [
     riskScore: 48,
     efficiencyScore: 76,
     trendPct: -2.4,
-    optimizationUsdMo: 1_840,
+    optimizationUsdMo: 840,
   },
   {
     key: 'fraud-detection-assistant',
@@ -175,7 +175,7 @@ export const PREVIEW_PROJECTS: PreviewProject[] = [
     riskScore: 66,
     efficiencyScore: 81,
     trendPct: 1.2,
-    optimizationUsdMo: 1_120,
+    optimizationUsdMo: 620,
   },
   {
     key: 'marketing-intelligence',
@@ -215,7 +215,7 @@ export const PREVIEW_PROJECTS: PreviewProject[] = [
     riskScore: 35,
     efficiencyScore: 85,
     trendPct: -0.6,
-    optimizationUsdMo: 640,
+    optimizationUsdMo: 140,
   },
   {
     key: 'risk-analyst',
@@ -235,7 +235,7 @@ export const PREVIEW_PROJECTS: PreviewProject[] = [
     riskScore: 71,
     efficiencyScore: 63,
     trendPct: 5.8,
-    optimizationUsdMo: 980,
+    optimizationUsdMo: 300,
   },
   {
     key: 'finance-copilot',
@@ -255,14 +255,16 @@ export const PREVIEW_PROJECTS: PreviewProject[] = [
     riskScore: 39,
     efficiencyScore: 74,
     trendPct: -1.8,
-    optimizationUsdMo: 420,
+    optimizationUsdMo: 100,
   },
 ]
 
 export const PREVIEW_TEAMS = [
-  { team: 'Platform', spendUsd: 41_200, sharePct: 27.8 },
-  { team: 'Customer Ops', spendUsd: 36_400, sharePct: 24.5 },
+  { team: 'Platform', spendUsd: 38_200, sharePct: 25.7 },
+  { team: 'Customer Operations', spendUsd: 36_400, sharePct: 24.5 },
   { team: 'Engineering', spendUsd: 29_800, sharePct: 20.1 },
   { team: 'Risk', spendUsd: 22_600, sharePct: 15.2 },
-  { team: 'Marketing', spendUsd: 18_400, sharePct: 12.4 },
+  { team: 'Marketing', spendUsd: 10_420, sharePct: 7.0 },
+  { team: 'Finance', spendUsd: 6_500, sharePct: 4.4 },
+  { team: 'Supply Chain', spendUsd: 4_500, sharePct: 3.1 },
 ]

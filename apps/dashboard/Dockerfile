@@ -10,6 +10,8 @@ RUN pnpm install --no-frozen-lockfile --ignore-scripts
 
 FROM base AS builder
 WORKDIR /app
+ARG NEXT_PUBLIC_AMS_DEMO_MODE=false
+ENV NEXT_PUBLIC_AMS_DEMO_MODE=$NEXT_PUBLIC_AMS_DEMO_MODE
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Remove the dashboard's pnpm-workspace.yaml: it only carries local build-approval

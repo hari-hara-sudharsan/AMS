@@ -3,10 +3,11 @@
 import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
+import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
 
 function LoginForm() {
   const searchParams = useSearchParams()
-  const nextPath = searchParams.get('next') || '/overview'
+  const nextPath = resolveLoginNextPath(searchParams.get('next'))
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
