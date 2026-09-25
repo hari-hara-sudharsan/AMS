@@ -15,6 +15,9 @@ const MAX_AGE_SECONDS = 60 * 60 * 8 // 8 hours
 export const SAMPLE_WORKSPACE_SESSION_SECRET =
   'ams-sample-workspace-illustrative-session-hmac-v1'
 
+/** Must match sampleUser.SAMPLE_AUTH_USER_ID — always signed with SAMPLE_WORKSPACE_SESSION_SECRET. */
+export const SAMPLE_AUTH_USER_ID = 'b1000001-0000-4000-8000-000000000099'
+
 const DEV_FALLBACK_SECRET = 'dev-insecure-secret-change-me-in-production'
 
 export interface SessionData {
@@ -28,9 +31,13 @@ export function isSampleWorkspaceSessionMode(): boolean {
   return shouldUseSampleWorkspaceAuth()
 }
 
-/** Secret used to sign new sessions (Node login route). */
-export function resolveSessionSecretForSigning(): string {
-  if (shouldUseSampleWorkspaceAuth()) {
+/**
+ * Secret used to sign new sessions (Node login route).
+ * Demo/sample user IDs always use the illustrative secret so Edge middleware can
+ * verify without reading AUTH_SESSION_SECRET from the environment.
+ */
+export function resolveSessionSecretForSigning(subjectUserId?: string): string {
+  if (subjectUserId === SAMPLE_AUTH_USER_ID || shouldUseSampleWorkspaceAuth()) {
     return SAMPLE_WORKSPACE_SESSION_SECRET
   }
   const configured = process.env.AUTH_SESSION_SECRET?.trim()
@@ -110,7 +117,7 @@ async function verifyWithSecret(
 }
 
 export async function createSessionToken(data: Omit<SessionData, 'exp'>): Promise<string> {
-  const secret = resolveSessionSecretForSigning()
+  const secret = resolveSessionSecretForSigning(data.sub)
   const payload: SessionData = { ...data, exp: Math.floor(Date.now() / 1000) + MAX_AGE_SECONDS }
   const json = b64urlEncode(new TextEncoder().encode(JSON.stringify(payload)))
   const key = await hmacKey(secret)

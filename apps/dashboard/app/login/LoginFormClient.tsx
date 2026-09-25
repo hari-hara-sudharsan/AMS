@@ -4,15 +4,8 @@ import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
-import type { loginWithPassword } from './actions'
 
-type LoginAction = typeof loginWithPassword
-
-type Props = {
-  loginAction: LoginAction
-}
-
-export default function LoginFormClient({ loginAction }: Props) {
+export default function LoginFormClient() {
   const searchParams = useSearchParams()
   const nextPath = resolveLoginNextPath(searchParams.get('next'))
   const errorParam = searchParams.get('error')
@@ -74,7 +67,13 @@ export default function LoginFormClient({ loginAction }: Props) {
           <h2 className="text-display-sm text-graphite-950 tracking-tight">Sign in</h2>
           <p className="mt-2 text-body-md text-graphite-500">Use your account to continue.</p>
 
-          <form action={loginAction} className="mt-8 space-y-5" onSubmit={handleSubmit}>
+          <form
+            method="POST"
+            action="/api/auth/login"
+            className="mt-8 space-y-5"
+            onSubmit={handleSubmit}
+          >
+            <input type="hidden" name="redirect" value="true" />
             <input type="hidden" name="next" value={nextPath} />
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-graphite-800 mb-1.5">

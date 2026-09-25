@@ -126,7 +126,7 @@ describe('sample workspace authentication', () => {
     delete process.env.NEURO_DATABASE_URL
     const req = new NextRequest('http://localhost:3000/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email: SAMPLE_AUTH_EMAIL, password: 'choose-a-password' }),
+      body: JSON.stringify({ email: 'other@example.com', password: 'choose-a-password' }),
       headers: { 'content-type': 'application/json' },
     })
     const res = await POST(req)

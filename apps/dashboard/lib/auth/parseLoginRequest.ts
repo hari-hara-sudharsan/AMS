@@ -7,6 +7,18 @@ export interface LoginRequestPayload {
   nextRaw?: string
 }
 
+function payloadFromSearchParams(params: URLSearchParams): LoginRequestPayload {
+  const redirectField = params.get('redirect')
+  const next = params.get('next')
+  return {
+    email: String(params.get('email') ?? '').trim(),
+    password: String(params.get('password') ?? ''),
+    redirectAfterLogin:
+      redirectField === 'true' || redirectField === '1' || redirectField === 'on',
+    nextRaw: next && next.length > 0 ? next : undefined,
+  }
+}
+
 export async function parseLoginRequest(request: NextRequest): Promise<LoginRequestPayload> {
   const contentType = request.headers.get('content-type') ?? ''
 
@@ -20,11 +32,7 @@ export async function parseLoginRequest(request: NextRequest): Promise<LoginRequ
     }
   }
 
-  if (
-    contentType.includes('application/x-www-form-urlencoded') ||
-    contentType.includes('multipart/form-data') ||
-    (request.method === 'POST' && !contentType.includes('application/json'))
-  ) {
+  if (contentType.includes('multipart/form-data')) {
     const form = await request.formData()
     const redirectField = form.get('redirect')
     return {
@@ -33,6 +41,17 @@ export async function parseLoginRequest(request: NextRequest): Promise<LoginRequ
       redirectAfterLogin: redirectField === 'true' || redirectField === '1' || redirectField === 'on',
       nextRaw: String(form.get('next') ?? '') || undefined,
     }
+  }
+
+  if (
+    contentType.includes('application/x-www-form-urlencoded') ||
+    request.method === 'POST'
+  ) {
+    const raw = await request.text()
+    if (!raw.trim()) {
+      return { email: '', password: '', redirectAfterLogin: false }
+    }
+    return payloadFromSearchParams(new URLSearchParams(raw))
   }
 
   return { email: '', password: '', redirectAfterLogin: false }

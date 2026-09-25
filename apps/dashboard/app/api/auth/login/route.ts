@@ -7,9 +7,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
 import { parseLoginRequest } from '@/lib/auth/parseLoginRequest'
-import { verifySampleCredentials } from '@/lib/auth/sampleUser'
-import { shouldUseSampleWorkspaceAuth } from '@/lib/auth/sampleWorkspaceEnv'
-import { verifyCredentials } from '@/lib/auth/users'
+import { authenticateLogin } from '@/lib/auth/authenticate'
 import { sessionCookieOptions } from '@/lib/auth/sessionCookie'
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth/session'
 
@@ -37,9 +35,7 @@ export async function POST(request: NextRequest) {
 
   let user
   try {
-    user = shouldUseSampleWorkspaceAuth()
-      ? await verifySampleCredentials(email, password)
-      : await verifyCredentials(email, password)
+    user = await authenticateLogin(email, password)
   } catch (err) {
     const e = err as Error & { code?: string }
     console.error('[auth] login error:', e.message, e.code ? `code=${e.code}` : '')
