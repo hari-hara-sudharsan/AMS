@@ -1,5 +1,14 @@
 # Restore clean sample-auth files after a bad merge (removes <<<<<<< conflict markers).
-# Run from repo root:  powershell -ExecutionPolicy Bypass -File scripts/restore-sample-auth-files.ps1
+#
+# From repo root:
+#   powershell -ExecutionPolicy Bypass -File scripts\restore-sample-auth-files.ps1
+#
+# If pull is blocked by "unmerged files", run WITH hard reset (discards ALL local changes):
+#   powershell -ExecutionPolicy Bypass -File scripts\restore-sample-auth-files.ps1 -HardReset
+
+param(
+  [switch]$HardReset
+)
 
 $ErrorActionPreference = "Stop"
 $Branch = "origin/cursor/local-auth-fix-9f46"
@@ -21,14 +30,32 @@ $Files = @(
 )
 
 Set-Location (Split-Path $PSScriptRoot -Parent)
+
+$mergeHead = Join-Path ".git" "MERGE_HEAD"
+$rebaseMerge = Join-Path ".git" "rebase-merge"
+if ((Test-Path $mergeHead) -or (Test-Path $rebaseMerge) -or $HardReset) {
+  Write-Host "Aborting in-progress merge/rebase (if any) ..."
+  git merge --abort 2>$null
+  git rebase --abort 2>$null
+}
+
 Write-Host "Fetching $Branch ..."
 git fetch origin cursor/local-auth-fix-9f46
 
-foreach ($path in $Files) {
-  Write-Host "Restoring $path"
-  git checkout $Branch -- $path
+if ($HardReset) {
+  Write-Host "Hard reset to $Branch (all local uncommitted changes will be lost) ..."
+  git reset --hard $Branch
+} else {
+  foreach ($path in $Files) {
+    Write-Host "Restoring $path"
+    git checkout $Branch -- $path
+  }
+  Write-Host ""
+  Write-Host "If 'git pull' still fails, re-run with -HardReset:"
+  Write-Host "  powershell -ExecutionPolicy Bypass -File scripts\restore-sample-auth-files.ps1 -HardReset"
 }
 
 Write-Host ""
-Write-Host "Done. Restart:  cd apps/dashboard; pnpm dev"
-Write-Host "Login: admin@example.com  password: ams-demo-2026  (requires AMS_SAMPLE_WORKSPACE=true in .env.local)"
+Write-Host "Verify:  git grep \"<<<<<<<\" apps/dashboard"
+Write-Host "Then:    cd apps\dashboard; pnpm dev"
+Write-Host "Login:   admin@example.com / ams-demo-2026  (AMS_SAMPLE_WORKSPACE=true in .env.local)"
