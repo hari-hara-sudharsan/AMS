@@ -8,7 +8,14 @@ import {
   verifySampleCredentials,
 } from '../lib/auth/sampleUser'
 import { POST } from '../app/api/auth/login/route'
-import { createSessionToken, SESSION_COOKIE, verifySessionToken } from '../lib/auth/session'
+import { middleware } from '../middleware'
+import {
+  createSessionToken,
+  SAMPLE_WORKSPACE_SESSION_SECRET,
+  SESSION_COOKIE,
+  resolveSessionSecretForSigning,
+  verifySessionToken,
+} from '../lib/auth/session'
 
 describe('sample workspace authentication', () => {
   const snapshot = { ...process.env }
@@ -66,6 +73,7 @@ describe('sample workspace authentication', () => {
 
   it('login route sets session cookie in sample mode without database', async () => {
     delete process.env.NEURO_DATABASE_URL
+    expect(resolveSessionSecretForSigning()).toBe(SAMPLE_WORKSPACE_SESSION_SECRET)
     const req = new NextRequest('http://localhost:3000/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email: SAMPLE_AUTH_EMAIL, password: 'choose-a-password' }),
@@ -78,6 +86,26 @@ describe('sample workspace authentication', () => {
     const session = await verifySessionToken(cookie)
     expect(session?.email).toBe(SAMPLE_AUTH_EMAIL)
     expect(session?.sub).toBe(SAMPLE_AUTH_USER_ID)
+  })
+
+  it('sample login cookie passes middleware for /overview', async () => {
+    delete process.env.NEURO_DATABASE_URL
+    const loginRes = await POST(
+      new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ email: SAMPLE_AUTH_EMAIL, password: 'choose-a-password' }),
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    const token = loginRes.cookies.get(SESSION_COOKIE)?.value
+    expect(token).toBeTruthy()
+    const overviewRes = await middleware(
+      new NextRequest('http://localhost:3000/overview', {
+        headers: { cookie: `${SESSION_COOKIE}=${token}` },
+      }),
+    )
+    expect(overviewRes.status).toBe(200)
+    expect(overviewRes.headers.get('location')).toBeNull()
   })
 
   it('login route returns 401 for bad password in sample mode', async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveLoginNextPath } from '../app/login/page'
+import { resolveLoginNextPath } from '../lib/auth/loginNextPath'
 
 describe('resolveLoginNextPath', () => {
   it('defaults missing or root next to /overview', () => {
