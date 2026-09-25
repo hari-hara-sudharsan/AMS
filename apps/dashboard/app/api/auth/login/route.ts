@@ -10,29 +10,11 @@ import { parseLoginRequest } from '@/lib/auth/parseLoginRequest'
 import { verifySampleCredentials } from '@/lib/auth/sampleUser'
 import { shouldUseSampleWorkspaceAuth } from '@/lib/auth/sampleWorkspaceEnv'
 import { verifyCredentials } from '@/lib/auth/users'
+import { sessionCookieOptions } from '@/lib/auth/sessionCookie'
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from '@/lib/auth/session'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
-
-function sessionCookieSecure(request: NextRequest): boolean {
-  if (process.env.NODE_ENV !== 'production') return false
-  const proto = request.headers.get('x-forwarded-proto')
-  if (proto) return proto === 'https'
-  const host = (request.headers.get('host') ?? '').toLowerCase()
-  if (host.startsWith('localhost') || host.startsWith('127.0.0.1')) return false
-  return true
-}
-
-function sessionCookieOptions(request: NextRequest) {
-  return {
-    httpOnly: true,
-    secure: sessionCookieSecure(request),
-    sameSite: 'lax' as const,
-    path: '/',
-    maxAge: SESSION_MAX_AGE,
-  }
-}
 
 export async function POST(request: NextRequest) {
   let email = ''
@@ -88,13 +70,13 @@ export async function POST(request: NextRequest) {
 
   if (shouldRedirect) {
     const response = NextResponse.redirect(new URL(nextPath, request.url), 303)
-    response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(request))
+    response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(request, SESSION_MAX_AGE))
     return response
   }
 
   const response = NextResponse.json({
     user: { email: user.email, isSuperAdmin: user.isSuperAdmin },
   })
-  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(request))
+  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions(request, SESSION_MAX_AGE))
   return response
 }

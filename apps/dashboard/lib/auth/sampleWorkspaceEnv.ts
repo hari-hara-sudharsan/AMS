@@ -1,12 +1,19 @@
 /** Edge-safe sample workspace flags (no Node-only imports). */
 
+function normalizeEnvValue(value: string | undefined): string {
+  if (!value) return ''
+  return value.trim().replace(/^['"]|['"]$/g, '').toLowerCase()
+}
+
 export function parseSampleWorkspaceFlag(value: string | undefined): boolean {
-  const v = value?.trim().toLowerCase()
+  const v = normalizeEnvValue(value)
   return v === 'true' || v === '1' || v === 'yes' || v === 'on'
 }
 
 export function isSampleWorkspaceEnvEnabled(): boolean {
-  return parseSampleWorkspaceFlag(process.env.AMS_SAMPLE_WORKSPACE)
+  if (parseSampleWorkspaceFlag(process.env.AMS_SAMPLE_WORKSPACE)) return true
+  if (parseSampleWorkspaceFlag(process.env.NEXT_PUBLIC_AMS_DEMO_MODE)) return true
+  return false
 }
 
 /**

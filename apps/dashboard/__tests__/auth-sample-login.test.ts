@@ -41,7 +41,7 @@ describe('sample workspace authentication', () => {
     expect(isSampleWorkspaceAuthEnabled()).toBe(false)
     delete process.env.AMS_SAMPLE_WORKSPACE
     process.env.NEXT_PUBLIC_AMS_DEMO_MODE = 'true'
-    expect(isSampleWorkspaceAuthEnabled()).toBe(false)
+    expect(isSampleWorkspaceAuthEnabled()).toBe(true)
   })
 
   it('accepts valid sample credentials without NEURO_DATABASE_URL', async () => {

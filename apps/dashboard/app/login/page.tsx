@@ -4,13 +4,18 @@ import { Suspense, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
+import { loginWithPassword } from './actions'
 
 function LoginForm() {
   const searchParams = useSearchParams()
   const nextPath = resolveLoginNextPath(searchParams.get('next'))
-  const authError = searchParams.get('error') === 'invalid'
-    ? 'Invalid email or password'
-    : ''
+  const errorParam = searchParams.get('error')
+  const authError =
+    errorParam === 'invalid'
+      ? 'Invalid email or password'
+      : errorParam === 'unavailable'
+        ? 'Sign-in is not configured. Set AMS_SAMPLE_WORKSPACE=true in .env.local and restart the dev server.'
+        : ''
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -65,13 +70,7 @@ function LoginForm() {
           <h2 className="text-display-sm text-graphite-950 tracking-tight">Sign in</h2>
           <p className="mt-2 text-body-md text-graphite-500">Use your account to continue.</p>
 
-          <form
-            method="POST"
-            action="/api/auth/login"
-            className="mt-8 space-y-5"
-            onSubmit={handleSubmit}
-          >
-            <input type="hidden" name="redirect" value="true" />
+          <form action={loginWithPassword} className="mt-8 space-y-5" onSubmit={handleSubmit}>
             <input type="hidden" name="next" value={nextPath} />
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-graphite-800 mb-1.5">

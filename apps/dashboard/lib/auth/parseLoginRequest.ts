@@ -22,7 +22,8 @@ export async function parseLoginRequest(request: NextRequest): Promise<LoginRequ
 
   if (
     contentType.includes('application/x-www-form-urlencoded') ||
-    contentType.includes('multipart/form-data')
+    contentType.includes('multipart/form-data') ||
+    (request.method === 'POST' && !contentType.includes('application/json'))
   ) {
     const form = await request.formData()
     const redirectField = form.get('redirect')
