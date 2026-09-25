@@ -56,6 +56,6 @@ if ($HardReset) {
 }
 
 Write-Host ""
-Write-Host "Verify:  git grep \"<<<<<<<\" apps/dashboard"
+Write-Host "Verify:  git grep \"^<<<<<<< \" apps/dashboard"
 Write-Host "Then:    cd apps\dashboard; pnpm dev"
 Write-Host "Login:   admin@example.com / ams-demo-2026  (AMS_SAMPLE_WORKSPACE=true in .env.local)"

@@ -15,7 +15,11 @@ const AUTH_PATHS = [
   '__tests__/session-token.test.ts',
 ]
 
-const MARKER = /^(<<<<<<<|=======|>>>>>>>)/m
+// Built without literal conflict-marker strings so `git grep` checks stay clean.
+const MARKER = new RegExp(
+  `^(${['<'.repeat(7), '='.repeat(7), '>'.repeat(7)].join('|')})`,
+  'm',
+)
 
 describe('auth sources have no git merge conflict markers', () => {
   for (const rel of AUTH_PATHS) {
