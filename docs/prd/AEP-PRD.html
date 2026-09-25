@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEP — Agent Economics Platform · Product Requirements Document</title>
+<meta name="description" content="Product Requirements Document for AEP, the LLM FinOps platform that turns AI spend into quality-safe, one-click savings.">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  :root{
+    --bg:#0b1020; --bg-soft:#111832; --panel:#151d3a; --panel-2:#1b2547;
+    --ink:#e8ecf8; --ink-soft:#aab4d4; --ink-mute:#7d88ad;
+    --brand:#6ee7b7; --brand-2:#60a5fa; --warn:#fbbf24; --danger:#f87171; --ok:#34d399;
+    --line:#26325c; --radius:14px; --max:1100px;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6}
+  a{color:var(--brand-2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.9em;background:var(--panel-2);padding:.1em .4em;border-radius:6px;color:#dbe4ff}
+  h1,h2,h3,h4{line-height:1.2;margin:0 0 .5em}
+  h1{font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.02em}
+  h2{font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.01em}
+  h3{font-size:1.2rem}
+  p{margin:.5em 0 1em}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 20px}
+
+  /* progress bar */
+  #readbar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--brand),var(--brand-2));z-index:60}
+
+  /* nav */
+  nav.top{position:sticky;top:0;z-index:50;background:rgba(11,16,32,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  nav.top .wrap{display:flex;align-items:center;gap:14px;height:56px;overflow-x:auto;scrollbar-width:none}
+  nav.top .wrap::-webkit-scrollbar{display:none}
+  nav.top .logo{font-weight:800;letter-spacing:.04em;color:var(--brand);white-space:nowrap;margin-right:8px}
+  nav.top a.l{color:var(--ink-soft);font-size:.85rem;white-space:nowrap;padding:6px 10px;border-radius:8px}
+  nav.top a.l.active,nav.top a.l:hover{color:var(--ink);background:var(--panel);text-decoration:none}
+
+  /* hero */
+  header.hero{padding:80px 0 60px;background:
+    radial-gradient(1200px 500px at 20% -10%,rgba(110,231,183,.18),transparent 60%),
+    radial-gradient(900px 500px at 90% 10%,rgba(96,165,250,.18),transparent 60%);border-bottom:1px solid var(--line)}
+  .eyebrow{display:inline-block;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);font-weight:700;margin-bottom:14px}
+  .lede{font-size:1.25rem;color:var(--ink-soft);max-width:760px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+  .btn{display:inline-block;padding:12px 18px;border-radius:10px;font-weight:600;border:1px solid var(--line);color:var(--ink);background:var(--panel)}
+  .btn.primary{background:var(--brand);color:#06281d;border-color:transparent}
+  .btn:hover{text-decoration:none;filter:brightness(1.08)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:40px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  .stat b{display:block;font-size:1.6rem;color:var(--brand)}
+  .stat span{color:var(--ink-mute);font-size:.85rem}
+  .meta{display:flex;gap:18px;flex-wrap:wrap;color:var(--ink-mute);font-size:.85rem;margin-top:28px}
+
+  /* sections */
+  section{padding:64px 0;border-bottom:1px solid var(--line)}
+  section .num{color:var(--brand);font-family:var(--mono);font-size:.85rem;letter-spacing:.1em}
+  .sub{color:var(--ink-soft);font-size:1.05rem;max-width:800px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .card h3{margin-top:0}
+  .card .k{color:var(--brand);font-weight:700;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase}
+  .callout{border-left:4px solid var(--brand);background:var(--bg-soft);padding:16px 20px;border-radius:0 var(--radius) var(--radius) 0;margin:20px 0}
+  .callout.warn{border-color:var(--warn)}
+  .callout.danger{border-color:var(--danger)}
+  .callout.info{border-color:var(--brand-2)}
+  .callout b.t{display:block;margin-bottom:4px}
+
+  /* diagrams */
+  .diagram{background:#0e1530;border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:22px 0;overflow-x:auto}
+  .diagram figcaption{color:var(--ink-mute);font-size:.85rem;margin-top:8px;text-align:center}
+  .mermaid{display:flex;justify-content:center}
+  .mermaid svg{max-width:100%;height:auto}
+
+  /* tabs */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 10px}
+  .tab{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);cursor:pointer;font-size:.9rem}
+  .tab.active{background:var(--brand);color:#06281d;border-color:transparent;font-weight:600}
+  .pane{display:none}
+  .pane.active{display:block}
+
+  /* accordion */
+  details{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin:10px 0;padding:0}
+  details summary{cursor:pointer;padding:14px 18px;font-weight:600;list-style:none;display:flex;align-items:center;gap:10px}
+  details summary::-webkit-details-marker{display:none}
+  details summary::before{content:"+";display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;background:var(--panel-2);color:var(--brand);font-weight:800}
+  details[open] summary::before{content:"–"}
+  details .body{padding:0 18px 16px;color:var(--ink-soft)}
+
+  /* table */
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.93rem}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+  th{color:var(--ink-mute);font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .tscroll{overflow-x:auto}
+
+  /* pills */
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.75rem;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+  .ok{background:rgba(52,211,153,.15);color:var(--ok)}
+  .part{background:rgba(251,191,36,.15);color:var(--warn)}
+  .open{background:rgba(248,113,113,.15);color:var(--danger)}
+  .plan{background:rgba(96,165,250,.15);color:var(--brand-2)}
+  .neutral{background:rgba(170,180,212,.15);color:var(--ink-soft)}
+
+  /* progress */
+  .bar{height:10px;background:var(--panel-2);border-radius:999px;overflow:hidden;margin:6px 0 14px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand-2));width:0;transition:width 1.2s ease}
+  .barlbl{display:flex;justify-content:space-between;font-size:.9rem;color:var(--ink-soft)}
+
+  /* loop */
+  .loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:stretch;margin:24px 0}
+  .loop .step{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .loop .step .big{font-size:1.4rem;font-weight:800;color:var(--brand)}
+  .loop .step:not(:last-child)::after{content:"➜";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--brand);font-size:1.4rem}
+  @media (max-width:760px){.loop .step::after{display:none}}
+
+  /* filter chips */
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink-soft);cursor:pointer;font-size:.85rem}
+  .chip.active{background:var(--brand-2);color:#061a33;border-color:transparent;font-weight:600}
+  .rule{display:none}
+  .rule.show{display:block}
+
+  /* timeline */
+  .timeline{position:relative;margin:24px 0;padding-left:28px;border-left:2px solid var(--line)}
+  .tl{position:relative;margin-bottom:22px}
+  .tl::before{content:"";position:absolute;left:-36px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 4px rgba(110,231,183,.2)}
+  .tl .when{color:var(--brand);font-weight:700;font-family:var(--mono);font-size:.85rem}
+
+  /* checklist */
+  .check{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:8px 0;cursor:pointer}
+  .check input{margin-top:5px;accent-color:var(--brand)}
+  .score{font-size:1.1rem;margin-top:14px;color:var(--ink-soft)}
+  .score b{color:var(--brand);font-size:1.5rem}
+
+  footer{padding:40px 0;color:var(--ink-mute);font-size:.85rem}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 20px}
+  .small{font-size:.85rem;color:var(--ink-mute)}
+
+  @media print{
+    :root{--bg:#fff;--bg-soft:#f3f5fb;--panel:#fff;--panel-2:#eef1f9;--ink:#111;--ink-soft:#333;--ink-mute:#555;--line:#cfd6e6}
+    body{background:#fff;color:#111}
+    nav.top,#readbar,.toolbar,.cta,.chips,.tabs{display:none!important}
+    header.hero{background:none;padding:20px 0}
+    section{page-break-inside:auto;padding:28px 0}
+    .pane{display:block!important;margin-bottom:16px}
+    .pane::before{content:attr(data-title);display:block;font-weight:700;margin-bottom:6px}
+    .rule{display:block!important}
+    details{page-break-inside:avoid}
+    details summary::before{display:none}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .diagram{page-break-inside:avoid;background:#0e1530;border-color:#0e1530}
+    .diagram figcaption{color:#555}
+    .bar i{transition:none}
+    .bar{background:#e5e9f5}
+    .pill.ok{background:#d9f7ea;color:#0f6b4a}.pill.part{background:#fdf0cc;color:#8a5a00}.pill.open{background:#fde0e0;color:#a12626}.pill.plan{background:#dbe9fd;color:#1d4ed8}.pill.neutral{background:#e9ecf5;color:#333}
+    .loop .step .big,.num,.stat b,.tl .when,.card .k{color:#0f6b4a}
+    .callout{background:#f3f5fb}
+    .btn{display:none}
+    a{color:#1d4ed8}
+    code{background:#eef1f9;color:#111}
+  }
+</style>
+</head>
+<body>
+<div id="readbar"></div>
+
+<nav class="top"><div class="wrap">
+  <span class="logo">AEP · PRD</span>
+  <a class="l" href="#problem">Problem</a>
+  <a class="l" href="#idea">The Idea</a>
+  <a class="l" href="#who">Who</a>
+  <a class="l" href="#novelty">Why Different</a>
+  <a class="l" href="#journey">How It Works</a>
+  <a class="l" href="#architecture">Wiring</a>
+  <a class="l" href="#catalogue">Catalogue</a>
+  <a class="l" href="#gate">Eval Gate</a>
+  <a class="l" href="#first5">First 5 Min</a>
+  <a class="l" href="#status">Today</a>
+  <a class="l" href="#requirements">Requirements</a>
+  <a class="l" href="#roadmap">Roadmap</a>
+  <a class="l" href="#metrics">Metrics</a>
+  <a class="l" href="#risks">Risks</a>
+  <a class="l" href="#close">Close</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow">Product Requirements Document · v1.0</span>
+  <h1>AEP — Agent Economics Platform</h1>
+  <p class="lede">Every dollar your AI spends — <b>explained</b>, <b>optimized</b>, and made <b>safe to cut</b>. AEP is the FinOps layer for LLM applications: one base-URL swap gives you attribution down to the agent, a stream of quantified savings actions, and a quality gate that refuses to ship any saving that would hurt your users.</p>
+  <div class="cta">
+    <a class="btn primary" href="#idea">See the loop</a>
+    <a class="btn" href="#status">Where we are today</a>
+    <a class="btn" href="#roadmap">Roadmap</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><b>6</b><span>canonical tags on every call</span></div>
+    <div class="stat"><b>~40</b><span>cost &amp; risk metrics</span></div>
+    <div class="stat"><b>14</b><span>optimization rules</span></div>
+    <div class="stat"><b>1</b><span>golden rule: no saving without a passing eval</span></div>
+    <div class="stat"><b>≤ 5 min</b><span>to first value</span></div>
+  </div>
+  <div class="meta">
+    <span>Owner: AEP Product</span><span>Status: Living document</span><span>Audience: leadership, engineering, finance, prospective customers</span><span>Last updated: 2026-09-25</span>
+  </div>
+</div></header>
+
+<!-- 1 PROBLEM -->
+<section id="problem"><div class="wrap">
+  <div class="num">01 · THE PROBLEM</div>
+  <h2>AI spend is the fastest-growing line item nobody can explain</h2>
+  <p class="sub">Teams ship LLM features quickly. The bill arrives monthly as a single number from each provider. Nobody can say which product, team, feature or agent caused it — let alone which of the thousand daily calls quietly cost 40× the median.</p>
+
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  A[Product A<br/>chat assistant] --> P((LLM Providers))
+  B[Product B<br/>document summarizer] --> P
+  C[Internal agents<br/>swarm of sub-agents] --> P
+  P --> I["Monthly invoice<br/><b>$184,320</b><br/>???"]
+  style I fill:#3b1d1d,stroke:#f87171,color:#fff
+  style P fill:#1b2547,stroke:#60a5fa,color:#fff
+    </pre>
+    <figcaption>Today: many sources of spend, one opaque number at the end.</figcaption>
+  </figure>
+
+  <div class="grid g3">
+    <div class="card"><span class="k">Symptom 1</span><h3>No attribution</h3><p>Finance sees a provider total. Engineering sees request logs. Nobody sees "Feature X on Team Y spent $12k, and 60% of it was one runaway agent".</p></div>
+    <div class="card"><span class="k">Symptom 2</span><h3>Savings are scary</h3><p>Everyone knows a cheaper model or a compressed prompt would save money. Nobody dares flip the switch, because nobody can prove quality won't drop.</p></div>
+    <div class="card"><span class="k">Symptom 3</span><h3>Tail risk is invisible</h3><p>Averages look fine. The p99 task — a loop that never terminates, a context that doubles every hop — is what blows the budget, and it hides inside the average.</p></div>
+  </div>
+
+  <div class="callout"><b class="t">The gap in the market</b>Spend dashboards tell you <i>what happened</i>. Provider consoles tell you <i>how much</i>. Nothing tells you <i>what to do next, how much it will save, and whether it is safe</i> — and then lets you do it in one click.</div>
+</div></section>
+
+<!-- 2 IDEA -->
+<section id="idea"><div class="wrap">
+  <div class="num">02 · THE IDEA</div>
+  <h2>A closed loop: MONITOR → OPTIMIZE → IMPROVE</h2>
+  <p class="sub">AEP sits between your applications and the model providers. Because every call passes through it, it can measure everything, detect waste, and — crucially — change the configuration that caused the waste. That is what makes it a loop, not a report.</p>
+
+  <div class="loop">
+    <div class="step"><div class="big">MONITOR</div><p>Attribute every dollar to a project, environment, team, feature, use case and agent. Compute cost per <i>task</i> (not per call), cost per outcome, and tail-risk percentiles.</p></div>
+    <div class="step"><div class="big">OPTIMIZE</div><p>Fourteen rules continuously scan the data and emit <b>action items</b>: "Compress prompts for Feature X — saves ~$3,100/month — quality risk: needs eval".</p></div>
+    <div class="step"><div class="big">IMPROVE</div><p>An operator clicks <b>Apply</b>. AEP runs a quality eval first. If the score clears the threshold, the change is pushed live to the gateway. If not, the apply is refused.</p></div>
+  </div>
+
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  subgraph M[MONITOR]
+    m1[Tag every call] --> m2[Compute cost / task<br/>tail risk, attribution]
+  end
+  subgraph O[OPTIMIZE]
+    o1[14 rules scan] --> o2[Quantified action items<br/>with quality_risk label]
+  end
+  subgraph I[IMPROVE]
+    i1{Eval gate<br/>score ≥ 0.7 &amp; fresh?} -->|pass| i2[Control Plane<br/>pushes config live]
+    i1 -->|fail| i3[HTTP 422<br/>refused]
+  end
+  m2 --> o1
+  o2 --> i1
+  i2 -.measured effect.-> m1
+  style M fill:#10203a,stroke:#60a5fa,color:#fff
+  style O fill:#12302a,stroke:#6ee7b7,color:#fff
+  style I fill:#2b2410,stroke:#fbbf24,color:#fff
+    </pre>
+    <figcaption>The loop closes: applied changes flow back through MONITOR so savings are measured, not estimated.</figcaption>
+  </figure>
+
+  <div class="grid g2">
+    <div class="card"><span class="k">Product promise</span><h3>Quantified, quality-safe, one-click savings</h3><p>Every action item carries a dollar estimate, a quality-risk label, and a button. Not a slide deck of recommendations — an executable queue.</p></div>
+    <div class="card"><span class="k">Adoption promise</span><h3>Zero code change to start</h3><p>Point your existing OpenAI-compatible client at AEP's gateway URL. Attribution starts immediately. Add the thin SDK later for richer task-level tagging.</p></div>
+  </div>
+</div></section>
+
+<!-- 3 WHO -->
+<section id="who"><div class="wrap">
+  <div class="num">03 · WHO IT IS FOR</div>
+  <h2>Four people, one shared truth</h2>
+  <p class="sub">Pick a role to see what Monday morning looks like with AEP.</p>
+
+  <div class="tabs" data-tabs="who">
+    <button class="tab active" data-pane="finops">FinOps / Finance lead</button>
+    <button class="tab" data-pane="eng">Engineering lead</button>
+    <button class="tab" data-pane="platform">Platform engineer</button>
+    <button class="tab" data-pane="exec">CTO / CFO</button>
+  </div>
+  <div class="pane active" data-tabs="who" data-pane="finops" data-title="FinOps / Finance lead">
+    <div class="card"><h3>"Show me who spent what, and what we can do about it."</h3>
+      <p>You open the Overview. Spend is split by project → team → feature → agent. Untagged spend is flagged as a governance item, not buried. The Action Items queue shows the top five levers ranked by monthly savings, each with its quality-risk badge. You forward the two "no risk" items to engineering with a one-line note.</p>
+      <p><b>What you get:</b> chargeback-ready attribution, budget tail-risk per feature, a savings pipeline you can put a number on.</p></div>
+  </div>
+  <div class="pane" data-tabs="who" data-pane="eng" data-title="Engineering lead">
+    <div class="card"><h3>"I want to cut cost without a quality regression landing on my desk."</h3>
+      <p>An action item says "Downgrade Feature <i>summarize-ticket</i> from frontier tier to mid tier — est. $4,200/mo". You click <b>Run eval</b>. AEP replays real recent requests through the cheaper model, scores them against a rubric, and reports 0.83. You click <b>Apply</b>; the gate checks the score is fresh and above threshold; the Control Plane pushes the override live. If the score had been 0.62, the Apply button would have been refused with a clear reason.</p>
+      <p><b>What you get:</b> confidence. Savings that come with evidence attached.</p></div>
+  </div>
+  <div class="pane" data-tabs="who" data-pane="platform" data-title="Platform engineer">
+    <div class="card"><h3>"One place writes gateway config. Everything else reads."</h3>
+      <p>You never hand-edit the LiteLLM config again. The Control Plane is the sole writer; it pushes to the gateway first (source of truth), then mirrors to Postgres, and tells you loudly via a response header if the mirror failed. Policies (OPA), caching (Valkey) and compression (LLMLingua-2) are sidecars in a known callback chain. If any of them is down, traffic keeps flowing — fail-open by design.</p>
+      <p><b>What you get:</b> a governed, observable gateway with a single audit trail for every configuration change.</p></div>
+  </div>
+  <div class="pane" data-tabs="who" data-pane="exec" data-title="CTO / CFO">
+    <div class="card"><h3>"Is AI spend under control, and is it getting more efficient?"</h3>
+      <p>One number trends down: cost per successful task. One number trends toward zero: unattributed spend. One counter goes up: realized savings, each line backed by a before/after measurement rather than a projection. And a hard rule you can repeat to the board: nothing that cuts cost ships without passing a quality eval.</p>
+      <p><b>What you get:</b> governance you can state in one sentence, efficiency you can chart.</p></div>
+  </div>
+</div></section>
+
+<!-- 4 NOVELTY -->
+<section id="novelty"><div class="wrap">
+  <div class="num">04 · WHY IT IS DIFFERENT</div>
+  <h2>The novelty is not the dashboard — it is the gate</h2>
+  <p class="sub">Five design decisions make AEP something other than another spend chart.</p>
+
+  <div class="grid g2">
+    <div class="card"><span class="k">Novelty 1 · Golden rule</span><h3>Eval-gated cost levers</h3><p>No model downgrade, compression, or cache change ships unless a <i>fresh</i> quality score for that specific action item clears the threshold (default 0.7). This is enforced in code — the apply endpoint returns HTTP 422 — not in a policy doc.</p></div>
+    <div class="card"><span class="k">Novelty 2 · Actionability</span><h3>Action items, not insights</h3><p>Each item is an executable object: a kind, a scope (project + feature), a dollar estimate, a quality-risk label from {none, eval_required, high}, and a payload the Control Plane knows how to apply and revert.</p></div>
+    <div class="card"><span class="k">Novelty 3 · Attribution unit</span><h3>Cost per <i>task</i>, not per call</h3><p>Agentic systems make dozens of calls per user-visible task. AEP collapses calls into tasks via a task key, so cost/task and tail risk describe what users actually experience, not raw request counts.</p></div>
+    <div class="card"><span class="k">Novelty 4 · Governance shape</span><h3>One writer, many readers</h3><p>The Control Plane is the only service allowed to change gateway configuration or run database migrations. It pushes to the gateway first, mirrors to Postgres second, and surfaces mirror failures via a warning header instead of hiding them.</p></div>
+    <div class="card"><span class="k">Novelty 5 · Resilience posture</span><h3>Fail-open everywhere</h3><p>Policy sidecar down? Allow. Compressor down? Send the original prompt. Rule crashes? Return no items, keep the scheduler alive. Metrics backend slow? Serve stale. AEP never becomes the reason your product is down.</p></div>
+    <div class="card"><span class="k">Novelty 6 · Adoption</span><h3>Rung-0: base-URL swap</h3><p>First value within five minutes with no code change beyond the URL. The SDK is optional, has zero heavy dependencies, and makes no network calls on the hot path.</p></div>
+  </div>
+
+  <h3 style="margin-top:36px">How AEP compares</h3>
+  <div class="tscroll"><table>
+    <tr><th>Capability</th><th>Provider console</th><th>Spend dashboard / observability tool</th><th>DIY scripts</th><th><b>AEP</b></th></tr>
+    <tr><td>Attribution to team / feature / agent</td><td>Per API key only</td><td>Yes, if you tag</td><td>Partial</td><td>Yes — 6 enforced tags</td></tr>
+    <tr><td>Cost per task (not per call)</td><td>No</td><td>Rarely</td><td>Custom</td><td>Yes — native unit</td></tr>
+    <tr><td>Tail-risk percentiles per feature</td><td>No</td><td>Sometimes</td><td>Custom</td><td>Yes — p50/p75/p90/p99</td></tr>
+    <tr><td>Quantified savings recommendations</td><td>No</td><td>Generic tips</td><td>No</td><td>Yes — 14 rules with $ estimates</td></tr>
+    <tr><td>One-click apply that changes live routing</td><td>No</td><td>No</td><td>Risky</td><td>Yes — via Control Plane</td></tr>
+    <tr><td>Quality gate before any saving ships</td><td>No</td><td>No</td><td>No</td><td><b>Yes — the golden rule</b></td></tr>
+    <tr><td>Measured (not projected) savings</td><td>No</td><td>No</td><td>No</td><td>Yes — loop closes through MONITOR</td></tr>
+  </table></div>
+</div></section>
+
+<!-- 5 JOURNEY -->
+<section id="journey"><div class="wrap">
+  <div class="num">05 · HOW IT WORKS</div>
+  <h2>The journey of one request</h2>
+  <p class="sub">Follow a single LLM call from your app to the provider and back, and see where each AEP capability plugs in.</p>
+
+  <figure class="diagram">
+    <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant App as Your app<br/>(SDK or base-URL swap)
+  participant GW as AEP Gateway<br/>(LiteLLM proxy)
+  participant OPA as Policy (OPA)
+  participant Cache as Semantic cache<br/>(Valkey)
+  participant Comp as Compressor<br/>(LLMLingua-2)
+  participant LLM as Model provider
+  participant LF as Langfuse<br/>(traces + scores)
+  App->>GW: chat.completions + 6 tags
+  GW->>OPA: allowed? (fail-open)
+  OPA-->>GW: allow
+  GW->>Cache: near-duplicate prompt?
+  Cache-->>GW: miss
+  Note over GW: model-override hook<br/>(applied downgrade / route:quality)
+  GW->>Comp: compress prompt (if feature enrolled)
+  Comp-->>GW: shorter prompt
+  GW->>LLM: request
+  LLM-->>GW: response + usage
+  GW->>LF: trace with tags, cost, tokens, compression stats
+  GW-->>App: response
+    </pre>
+    <figcaption>Steps 2–7 are the "callback chain": each hook is optional and degrades open. The trace at step 10 is what MONITOR reads.</figcaption>
+  </figure>
+
+  <h3>The six tags — the vocabulary of attribution</h3>
+  <p>Every call carries six canonical tags. Missing tags fail fast client-side (SDK) and are surfaced server-side as an <code>untagged_spend</code> governance item. The names never change.</p>
+  <div class="grid g3">
+    <div class="card"><code>ae.project</code><p>Which product or tenant is paying.</p></div>
+    <div class="card"><code>ae.environment</code><p>prod / staging / dev — so test traffic never pollutes prod cost.</p></div>
+    <div class="card"><code>ae.team</code><p>Who owns it — the chargeback line.</p></div>
+    <div class="card"><code>ae.feature</code><p>The user-facing capability. The unit at which optimizations are applied.</p></div>
+    <div class="card"><code>ae.usecase</code><p>Finer intent inside a feature (e.g. "summarize" vs "translate").</p></div>
+    <div class="card"><code>ae.agent_name</code><p>Which agent or sub-agent made the call — essential for swarm analysis.</p></div>
+  </div>
+
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart TD
+  T[Trace in Langfuse] --> R[Read-model<br/>llm_call_facts in Postgres]
+  R --> K["Collapse calls → tasks<br/>(task key)"]
+  K --> C1[Cost per task]
+  K --> C2[Cost per outcome]
+  K --> C3[Tail risk<br/>p50 / p75 / p90 / p99]
+  K --> C4["Attribution splits<br/>project → team → feature → agent"]
+  C1 & C2 & C3 & C4 --> D[Dashboard + ~40 metrics endpoints]
+  style K fill:#12302a,stroke:#6ee7b7,color:#fff
+    </pre>
+    <figcaption>MONITOR: from raw traces to task-level economics. A checkpoint floor guarantees metrics never include half-ingested data.</figcaption>
+  </figure>
+</div></section>
+
+<!-- 6 ARCHITECTURE -->
+<section id="architecture"><div class="wrap">
+  <div class="num">06 · HOW EVERYTHING WIRES TOGETHER</div>
+  <h2>Seven components, one direction of authority</h2>
+  <p class="sub">Read the diagram top-to-bottom: traffic flows down through the gateway; insight flows right into the engines; authority to change anything flows through exactly one door — the Control Plane.</p>
+
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart TB
+  subgraph EDGE["1 · Your side"]
+    APP["Your application<br/><i>base-URL swap or @ae.task SDK</i>"]
+  end
+  subgraph DATA["2 · Data plane — every call passes here"]
+    GW["<b>Gateway</b> :4000<br/>LiteLLM proxy · 6-hook callback chain"]
+    OPA["OPA :8181<br/>policy"]
+    VK["Valkey :6379<br/>semantic cache"]
+    COMP["<b>Compressor</b> :8004<br/>LLMLingua-2"]
+    PROV["Model providers<br/>Gemini · Azure OpenAI · more"]
+  end
+  subgraph INSIGHT["3 · Insight plane — MONITOR + OPTIMIZE"]
+    LF["<b>Langfuse Cloud</b><br/>traces · eval scores"]
+    ECO["<b>Economics</b> :8001<br/>~40 metrics · 8 domains"]
+    AIE["<b>Action-Item Engine</b> :8002<br/>14 rules · owns the eval gate"]
+  end
+  subgraph CONTROL["4 · Control plane — IMPROVE"]
+    CP["<b>Control Plane</b> :8003<br/>SOLE config writer · migrations"]
+    PG[("PostgreSQL<br/>control state · read-model")]
+  end
+  subgraph UX["5 · Experience"]
+    DASH["<b>Dashboard</b> :3000<br/>Next.js · BFF proxy"]
+  end
+
+  APP --> GW
+  GW --> PROV
+  GW <-.-> OPA
+  GW <-.-> VK
+  GW <-.-> COMP
+  GW -- "trace per call" --> LF
+  LF --> ECO
+  LF --> AIE
+  ECO --> AIE
+  ECO <--> PG
+  AIE <--> PG
+  CP <--> PG
+  AIE == "apply (eval-gated)" ==> CP
+  CP == "push live config" ==> GW
+  DASH --> ECO
+  DASH --> AIE
+  DASH --> CP
+
+  style CP fill:#2b2410,stroke:#fbbf24,color:#fff
+  style AIE fill:#12302a,stroke:#6ee7b7,color:#fff
+  style GW fill:#10203a,stroke:#60a5fa,color:#fff
+  style EDGE fill:#0e1530,stroke:#26325c,color:#aab4d4
+  style DATA fill:#0e1530,stroke:#60a5fa,color:#aab4d4
+  style INSIGHT fill:#0e1530,stroke:#6ee7b7,color:#aab4d4
+  style CONTROL fill:#0e1530,stroke:#fbbf24,color:#aab4d4
+  style UX fill:#0e1530,stroke:#26325c,color:#aab4d4
+    </pre>
+    <figcaption>Thin arrows are runtime data. Dotted arrows are optional sidecars (fail-open). The two thick arrows are the only path that changes gateway behaviour — and it runs through the eval gate and the sole writer.</figcaption>
+  </figure>
+  <p class="small">Not shown: <code>ae-contracts</code>, the build-time package where the model rate card is authored once and generated into the Action-Item Engine and the Dashboard; CI fails if either copy is stale.</p>
+
+  <div class="toolbar"><button class="chip" data-toggle-all="components">Expand / collapse all</button></div>
+  <div data-group="components">
+    <details><summary>Gateway (:4000) — the front door</summary><div class="body">A LiteLLM proxy your app talks to instead of the provider. Runs a six-hook pre-call chain: policy check, semantic cache lookup, per-feature model override, agent registration, quality-route decision, prompt compression. Emits a trace per call to Langfuse, carrying the six tags and cost.</div></details>
+    <details><summary>Economics (:8001) — the measuring instrument</summary><div class="body">Owns MONITOR. Ingests traces into a Postgres read-model, collapses calls into tasks, and serves ~40 metrics across eight domain slices: cost, tail risk, usage, attribution, agent ROI, overview, compliance, ingestion. Uses two connection pools so background ingestion never starves the dashboard.</div></details>
+    <details><summary>Action-Item Engine (:8002) — the brain</summary><div class="body">Owns OPTIMIZE and the gate half of IMPROVE. A scheduler runs fourteen rules over recent data, emits action items with dollar estimates and quality-risk labels, and exposes <code>trigger-eval</code> and <code>apply</code>. Apply refuses (HTTP 422) unless a fresh passing eval exists. Runs as a single worker guarded by a database advisory lock so rules fire exactly once.</div></details>
+    <details><summary>Control Plane (:8003) — the only hand on the dial</summary><div class="body">The sole writer of gateway configuration and the sole runner of schema migrations. Applies action items by pushing to LiteLLM first, then mirroring to Postgres; on gateway failure it returns 502 and writes nothing; on mirror failure it returns 200 with an <code>X-AEP-Warn</code> header. Every change is versioned and revertible.</div></details>
+    <details><summary>Compressor (:8004) — the prompt slimmer</summary><div class="body">A sidecar running LLMLingua-2 that shortens prompts before they hit the model. Enrolled per feature by an action item; degrades to the original prompt if unavailable.</div></details>
+    <details><summary>Dashboard (:3000) — the cockpit</summary><div class="body">Next.js 15 App Router. All backend calls go through a BFF proxy so the browser never sees service URLs or keys. Feature domains: overview, attribution, action items, playground. Model pricing is a generated file so it can never drift from the rate card.</div></details>
+    <details><summary>SDK (<code>pip install ae</code>) &amp; ae-contracts — the thin edge and the shared truth</summary><div class="body">The SDK injects the six tags, wraps units of work as tasks with <code>@ae.task</code>, and enforces local numeric guardrails with zero network calls on the hot path. <code>ae-contracts</code> is where facts shared across services (the model rate card) are authored once and rendered into each consumer by codegen; CI fails if any rendered copy is stale.</div></details>
+    <details><summary>Infrastructure — OPA, Valkey, PostgreSQL, Langfuse</summary><div class="body">OPA evaluates allow/deny policy (default deny in the policy, fail-open at the gateway). Valkey holds the semantic cache and router state. PostgreSQL holds control state and the economics read-model — standard, provider-neutral. Langfuse Cloud is the sole trace, eval and analytics backend today.</div></details>
+  </div>
+</div></section>
+
+<!-- 7 CATALOGUE -->
+<section id="catalogue"><div class="wrap">
+  <div class="num">07 · THE OPTIMIZATION CATALOGUE</div>
+  <h2>Fourteen ways AEP finds money</h2>
+  <p class="sub">Each rule watches for one pattern of waste and, when found, produces an action item. Filter by family, and note the honest delivery status of each.</p>
+
+  <div class="chips" data-filter="rules">
+    <button class="chip active" data-cat="all">All (14)</button>
+    <button class="chip" data-cat="lever">Cost levers</button>
+    <button class="chip" data-cat="agentic">Agentic / swarm</button>
+    <button class="chip" data-cat="gov">Governance signals</button>
+    <button class="chip" data-cat="live">Live end-to-end today</button>
+  </div>
+
+  <div class="grid g2" data-rules>
+    <div class="card rule show" data-cat="lever live"><span class="pill ok">Live end-to-end</span><h3>enable_cache</h3><p><b>Detects:</b> the same question asked repeatedly and paid for every time (low cache-hit, high repeat-intent). <b>Does:</b> enrols the feature in the semantic cache. <b>Quality risk:</b> none — the answer text doesn't change.</p></div>
+    <div class="card rule show" data-cat="lever live"><span class="pill ok">Applies · gated</span><h3>model_downgrade</h3><p><b>Detects:</b> a feature routing most calls to the most expensive tier. <b>Does:</b> pins the feature to a cheaper tier. <b>Quality risk:</b> eval_required — real requests are replayed on each candidate tier and the cheapest that clears the threshold wins.</p></div>
+    <div class="card rule show" data-cat="lever live"><span class="pill part">Applies · measurement gap</span><h3>prompt_compress</h3><p><b>Detects:</b> a large static prompt re-sent on every call. <b>Does:</b> turns on LLMLingua-2 compression for the feature. <b>Quality risk:</b> eval_required — compressed vs original outputs are compared. <i>Savings measurement currently reads zero due to a field mismatch (see Roadmap).</i></p></div>
+    <div class="card rule show" data-cat="lever"><span class="pill part">Applies · ineffective</span><h3>runaway_risk</h3><p><b>Detects:</b> an extreme cost tail (p99 far above p50) or runaway iteration counts. <b>Intends:</b> a hard budget cap at p99 × 1.5. <i>Current apply mints a new key rather than capping live traffic — budget enforcement is a Phase 1 deliverable.</i></p></div>
+    <div class="card rule show" data-cat="lever"><span class="pill open">Detect only</span><h3>cache_drift</h3><p><b>Detects:</b> cached answers scoring worse than fresh ones — the cache is "close enough to match, not good enough to use". <b>Should do:</b> tighten the similarity threshold. Needs a Control Plane handler.</p></div>
+    <div class="card rule show" data-cat="lever"><span class="pill open">Detect only</span><h3>batch_candidate</h3><p><b>Detects:</b> bursty, cron-like use cases with no real-time SLA that could run on a provider Batch API at ~50% cost. <b>Should do:</b> route to an async batch endpoint. Needs batch routing in the gateway.</p></div>
+    <div class="card rule show" data-cat="lever"><span class="pill open">Detect only</span><h3>reasoning_effort_tuning</h3><p><b>Detects:</b> models that "over-think" — more than half of output tokens are reasoning tokens. <b>Should do:</b> lower reasoning effort for the feature. Needs a gateway channel for the parameter.</p></div>
+    <div class="card rule show" data-cat="lever"><span class="pill open">Detect only</span><h3>verbose_output_detection</h3><p><b>Detects:</b> paying for "Here is the JSON you requested:" — prose wrapped around structured output. <b>Should do:</b> switch the feature to structured-output mode.</p></div>
+    <div class="card rule show" data-cat="agentic"><span class="pill open">Detect only</span><h3>multi_agent_optimization</h3><p><b>Detects:</b> (umbrella) context growing across sub-agent hops and parent context duplicated into every spawn. <b>Should do:</b> trim handoff context. Requires SDK/orchestration support, not just a gateway flag.</p></div>
+    <div class="card rule show" data-cat="agentic"><span class="pill neutral">Sub-detector</span><h3>multi_agent_context_optimization</h3><p><b>Detects:</b> context that balloons hop-over-hop in an agent chain. Feeds the umbrella item above; to be promoted to a first-class item.</p></div>
+    <div class="card rule show" data-cat="agentic"><span class="pill neutral">Sub-detector</span><h3>multi_agent_orchestration_optimization</h3><p><b>Detects:</b> an orchestrator copying its whole context into each sub-agent spawn. Feeds the umbrella item; to be promoted.</p></div>
+    <div class="card rule show" data-cat="agentic"><span class="pill open">Detect only</span><h3>swarm_duplicate_work_detection</h3><p><b>Detects:</b> sibling agents producing &gt;60% near-duplicate outputs — parallel agents redoing each other's work. <b>Should do:</b> de-duplicate or serialise spawns.</p></div>
+    <div class="card rule show" data-cat="gov"><span class="pill ok">Signal</span><h3>governance_gap</h3><p><b>Detects:</b> agents missing required attribution tags. <b>Does:</b> tells a human to fix tagging; optionally suggests blocking at the gateway once policy enforcement is in the chain.</p></div>
+    <div class="card rule show" data-cat="gov"><span class="pill part">Signal · scheduling fix needed</span><h3>untagged_spend</h3><p><b>Detects:</b> more than 10% of a project's cost lacking full attribution. <b>Does:</b> raises a governance item. Currently not scheduled to run — a Phase 0 fix.</p></div>
+  </div>
+
+  <div class="callout info"><b class="t">Reading the badges honestly</b>Three levers apply and take effect live today (cache, downgrade, compression); two of them are measured end-to-end. The remainder detect and quantify correctly but need their "apply" wiring in the Control Plane — that wiring is the core of the roadmap, and it reuses the same gate and the same single-writer path the live levers already prove out.</div>
+</div></section>
+
+<!-- 8 GATE -->
+<section id="gate"><div class="wrap">
+  <div class="num">08 · THE EVAL GATE</div>
+  <h2>How a saving earns the right to ship</h2>
+  <p class="sub">This is the heart of the product. It is small, isolated, and enforced at the API — the Apply button cannot bypass it, and neither can a script.</p>
+
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart TD
+  A[Operator clicks Apply<br/>on action item #42] --> B{quality_risk?}
+  B -->|none| G[Control Plane applies]
+  B -->|eval_required / high| C{Fresh score<br/>aep-eval-42 exists?}
+  C -->|no| X1["HTTP 422<br/>'Run eval first'"]
+  C -->|yes| D{score ≥ threshold<br/>default 0.7?}
+  D -->|no| X2["HTTP 422<br/>'Quality below bar: 0.62'"]
+  D -->|yes| E{score age ≤<br/>AEP_EVAL_FRESHNESS_HOURS?}
+  E -->|no| X3["HTTP 422<br/>'Score stale — re-run eval'"]
+  E -->|yes| G
+  G --> H[Push to gateway first<br/>then mirror to Postgres]
+  H --> I[Item marked APPLIED<br/>effect measured by MONITOR]
+  style X1 fill:#3b1d1d,stroke:#f87171,color:#fff
+  style X2 fill:#3b1d1d,stroke:#f87171,color:#fff
+  style X3 fill:#3b1d1d,stroke:#f87171,color:#fff
+  style G fill:#12302a,stroke:#6ee7b7,color:#fff
+    </pre>
+    <figcaption>Three ways to be refused, one way to pass. Every refusal carries a human-readable reason.</figcaption>
+  </figure>
+
+  <div class="grid g3">
+    <div class="card"><span class="k">Step 1</span><h3>Run eval</h3><p>AEP samples recent real requests for the feature, replays them under the proposed change (cheaper model, compressed prompt), and scores the outputs against a rubric with an LLM judge. The mean becomes score <code>aep-eval-{id}</code>.</p></div>
+    <div class="card"><span class="k">Step 2</span><h3>Gate</h3><p>Apply checks three things: the score exists, it clears the threshold, and it is fresh. Any failure → HTTP 422 with the reason. No exceptions, no override flag.</p></div>
+    <div class="card"><span class="k">Step 3</span><h3>Apply &amp; verify</h3><p>The Control Plane pushes the change live and records a version. MONITOR then measures the actual before/after cost, so the savings number you report is observed, not projected. Revert is one click.</p></div>
+  </div>
+
+  <div class="callout danger"><b class="t">Why "fresh" matters — and the fix at the top of the roadmap</b>A score from six months ago says nothing about today's prompts, models or traffic. The gate is designed to expire scores after 24 hours. The shipped default currently makes that window effectively infinite (the code comment says 24, the tests assume 24, the constant is 9,999,999). Restoring the 24-hour default is a one-line change and is the first item in Phase 0. Until then, deployments should set <code>AEP_EVAL_FRESHNESS_HOURS=24</code> explicitly.</div>
+</div></section>
+
+<!-- 9 FIRST 5 MIN -->
+<section id="first5"><div class="wrap">
+  <div class="num">09 · THE FIRST FIVE MINUTES</div>
+  <h2>From "we have no idea" to "here's our first saving"</h2>
+  <p class="sub">Adoption is a ladder. Rung 0 requires no code change. Each rung adds precision.</p>
+
+  <div class="timeline">
+    <div class="tl"><div class="when">0:00</div><h3>Swap the base URL</h3><p>Point your OpenAI-compatible client at the AEP gateway and use an AEP-issued virtual key. Traffic flows exactly as before.</p></div>
+    <div class="tl"><div class="when">0:30</div><h3>Traffic is attributed</h3><p>Every call is traced with cost and tokens. Tags come from headers or key metadata; anything missing appears as a governance item rather than vanishing.</p></div>
+    <div class="tl"><div class="when">2:00</div><h3>Open the dashboard</h3><p>Overview shows spend by project, team, feature and agent; tail-risk percentiles per feature; cost per task.</p></div>
+    <div class="tl"><div class="when">5:00</div><h3>First action item arrives</h3><p>The engine has enough data to emit its first quantified item — typically <code>enable_cache</code> or <code>untagged_spend</code>. You have a number and a button.</p></div>
+    <div class="tl"><div class="when">Rung 1</div><h3>Add the SDK</h3><p><code>pip install ae</code>, call <code>ae.init()</code> before building your client, wrap units of work with <code>@ae.task</code>. Now cost per task and multi-agent analysis light up.</p></div>
+    <div class="tl"><div class="when">Rung 2</div><h3>Turn on the loop</h3><p>Run evals, apply gated levers, watch realized savings accrue, and set budgets and policies per feature.</p></div>
+  </div>
+
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  R0["Rung 0<br/>Base-URL swap<br/><i>attribution + metrics</i>"] --> R1["Rung 1<br/>Thin SDK<br/><i>task-level cost, guardrails</i>"] --> R2["Rung 2<br/>Closed loop<br/><i>eval-gated applies, budgets</i>"]
+  style R0 fill:#10203a,stroke:#60a5fa,color:#fff
+  style R1 fill:#12302a,stroke:#6ee7b7,color:#fff
+  style R2 fill:#2b2410,stroke:#fbbf24,color:#fff
+    </pre>
+    <figcaption>Each rung is optional and independent; value starts at Rung 0.</figcaption>
+  </figure>
+</div></section>
+
+<!-- 10 STATUS -->
+<section id="status"><div class="wrap">
+  <div class="num">10 · WHERE WE ARE TODAY</div>
+  <h2>An honest scorecard</h2>
+  <p class="sub">This section is deliberately blunt. The MONITOR layer and the gate mechanism are real and tested; the apply wiring and several advertised controls are the work ahead.</p>
+
+  <div class="grid g2">
+    <div class="card">
+      <div class="barlbl"><span>MONITOR — attribution, metrics, tail risk</span><span>90%</span></div><div class="bar"><i data-w="90"></i></div>
+      <div class="barlbl"><span>OPTIMIZE — detection rules emitting quantified items</span><span>85%</span></div><div class="bar"><i data-w="85"></i></div>
+      <div class="barlbl"><span>IMPROVE — eval gate mechanism</span><span>80%</span></div><div class="bar"><i data-w="80"></i></div>
+      <div class="barlbl"><span>IMPROVE — apply paths wired (3 of 14 live)</span><span>21%</span></div><div class="bar"><i data-w="21"></i></div>
+    </div>
+    <div class="card">
+      <div class="barlbl"><span>Measured savings loop (2 of 14 fully closed)</span><span>14%</span></div><div class="bar"><i data-w="14"></i></div>
+      <div class="barlbl"><span>Governance — budgets, policy in chain</span><span>20%</span></div><div class="bar"><i data-w="20"></i></div>
+      <div class="barlbl"><span>Security &amp; multi-tenancy</span><span>15%</span></div><div class="bar"><i data-w="15"></i></div>
+      <div class="barlbl"><span>Platform quality — refactor, codegen, tests, resilience</span><span>85%</span></div><div class="bar"><i data-w="85"></i></div>
+    </div>
+  </div>
+
+  <div class="chips" data-filter="status">
+    <button class="chip active" data-cat="all">All</button>
+    <button class="chip" data-cat="done">Shipped</button>
+    <button class="chip" data-cat="partial">Partial</button>
+    <button class="chip" data-cat="open">Open</button>
+  </div>
+  <div class="tscroll"><table data-status>
+    <tr><th>Area</th><th>What is true today</th><th>Status</th></tr>
+    <tr class="rule show" data-cat="done"><td>Six-tag attribution</td><td>Tags enforced in SDK, promoted to traces, surfaced as governance items when missing</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr class="rule show" data-cat="done"><td>Economics metrics</td><td>~40 endpoints across 8 domains; cost/task, cost/outcome, tail-risk percentiles; Postgres read-model with checkpoint flooring</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr class="rule show" data-cat="done"><td>Eval gate mechanism</td><td>Isolated module; HTTP 422 enforcement; real before/after replay for downgrade and compression</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr class="rule show" data-cat="done"><td>Control Plane as sole writer</td><td>Gateway-first, Postgres-mirror, warning header on mirror failure; versioned, revertible</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr class="rule show" data-cat="done"><td>Live levers</td><td><code>enable_cache</code>, <code>model_downgrade</code>, <code>prompt_compress</code> apply and change live routing</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr class="rule show" data-cat="done"><td>Shared rate card (ae-contracts)</td><td>Authored once, generated into AIE and Dashboard; CI fails on drift</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr class="rule show" data-cat="done"><td>Dashboard</td><td>Next.js 15, BFF proxy, feature domains, 26 test files</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr class="rule show" data-cat="done"><td>Fail-open resilience</td><td>Policy outage allows; rules never crash the scheduler; stale-serve on backend slowness</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr class="rule show" data-cat="partial"><td>Eval freshness</td><td>Logic exists and is tested at 24h; shipped default constant is effectively infinite</td><td><span class="pill open">Open · high severity</span></td></tr>
+    <tr class="rule show" data-cat="partial"><td>Compression savings measurement</td><td>Gateway writes one trace field, Economics reads another → compression ROI reads 0</td><td><span class="pill part">Partial</span></td></tr>
+    <tr class="rule show" data-cat="partial"><td>Compressor in production</td><td>Service exists; LLMLingua-2 model not installed in prod image; prod points at an external container</td><td><span class="pill part">Partial</span></td></tr>
+    <tr class="rule show" data-cat="partial"><td>Runaway / budget cap</td><td>Detection works; apply mints a new key instead of capping live traffic</td><td><span class="pill part">Partial</span></td></tr>
+    <tr class="rule show" data-cat="open"><td>Apply paths for remaining levers</td><td>cache_drift, batch, reasoning effort, verbose output, multi-agent ×4 have no Control Plane handler</td><td><span class="pill open">Open</span></td></tr>
+    <tr class="rule show" data-cat="open"><td>Budget enforcement</td><td>Advertised; not implemented</td><td><span class="pill open">Open</span></td></tr>
+    <tr class="rule show" data-cat="open"><td>Policy (OPA) in deployed chain</td><td>Policy and tests exist; hook absent from both deployed gateway configs</td><td><span class="pill open">Open</span></td></tr>
+    <tr class="rule show" data-cat="open"><td>Authentication on Control Plane</td><td>Mutations incl. virtual-key minting unauthenticated; admin role not enforced in dashboard</td><td><span class="pill open">Open</span></td></tr>
+    <tr class="rule show" data-cat="open"><td>Tenant isolation (RLS)</td><td>Policies exist but are inert (ENABLE not FORCE; permissive without GUC)</td><td><span class="pill open">By design v0.2</span></td></tr>
+    <tr class="rule show" data-cat="open"><td>PII redaction</td><td>Prompt/completion text reaches Langfuse unredacted; no collector layer</td><td><span class="pill open">Deferred</span></td></tr>
+    <tr class="rule show" data-cat="open"><td>CI coverage</td><td>Runs tests only; no dashboard lint/build gate</td><td><span class="pill open">Open</span></td></tr>
+  </table></div>
+</div></section>
+
+<!-- 11 REQUIREMENTS -->
+<section id="requirements"><div class="wrap">
+  <div class="num">11 · REQUIREMENTS</div>
+  <h2>What "done" means</h2>
+  <p class="sub">Functional requirements are grouped by loop stage and prioritised: <b>P0</b> must hold for the product promise to be true; <b>P1</b> completes the loop; <b>P2</b> scales it. Status reflects today's code.</p>
+
+  <div class="toolbar"><button class="chip" data-toggle-all="reqs">Expand / collapse all</button></div>
+  <div data-group="reqs">
+  <details open><summary>MONITOR — attribution &amp; economics</summary><div class="body"><div class="tscroll"><table>
+    <tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th></tr>
+    <tr><td>M-1</td><td>Every LLM call carries the six canonical tags; missing tags fail fast client-side and are surfaced as governance items server-side</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>M-2</td><td>Cost, tokens and latency are attributed per project → environment → team → feature → usecase → agent</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>M-3</td><td>Cost per task (calls collapsed by task key) and cost per outcome are first-class metrics</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>M-4</td><td>Tail risk p50/p75/p90/p99 per feature and agent, with p99/p50 ratio surfaced</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>M-5</td><td>Metrics never include partially-ingested data (checkpoint floor on every read-model query)</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>M-6</td><td>Compression and routing statistics are measured from the same field the gateway writes</td><td>P1</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>M-7</td><td>Realized savings per applied action item are reported as observed before/after deltas</td><td>P1</td><td><span class="pill part">Partial</span></td></tr>
+    <tr><td>M-8</td><td>Analytics scale beyond the ~1000-trace scan ceiling (OLAP store)</td><td>P2</td><td><span class="pill plan">Planned</span></td></tr>
+  </table></div></div></details>
+
+  <details open><summary>OPTIMIZE — detection &amp; action items</summary><div class="body"><div class="tscroll"><table>
+    <tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th></tr>
+    <tr><td>O-1</td><td>Rules run on a schedule, exactly once per interval, and never crash the scheduler</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>O-2</td><td>Every action item carries kind, scope, estimated monthly savings, quality_risk ∈ {none, eval_required, high}, and an apply payload</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>O-3</td><td>Savings estimates use the single shared rate card; drift fails CI</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>O-4</td><td>All 14 rules are scheduled and persist their items (incl. <code>untagged_spend</code> and the two multi-agent sub-detectors)</td><td>P1</td><td><span class="pill part">Partial</span></td></tr>
+    <tr><td>O-5</td><td>Items are deduplicated and have a lifecycle: open → evaluating → applied → verified / reverted / dismissed</td><td>P1</td><td><span class="pill ok">Shipped</span></td></tr>
+  </table></div></div></details>
+
+  <details open><summary>IMPROVE — eval gate &amp; apply</summary><div class="body"><div class="tscroll"><table>
+    <tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th></tr>
+    <tr><td>I-1</td><td>Apply is refused (HTTP 422) for any eval_required/high item without a passing score ≥ threshold</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>I-2</td><td>Passing scores expire after 24 hours by default; a stale score never unlocks an apply</td><td>P0</td><td><span class="pill open">Open · one-line fix</span></td></tr>
+    <tr><td>I-3</td><td>Evals replay real recent requests under the proposed change and use a dedicated rubric per lever kind</td><td>P0</td><td><span class="pill part">Partial (downgrade, compress)</span></td></tr>
+    <tr><td>I-4</td><td>Control Plane is the sole writer of gateway config; gateway-first, mirror-second, warning header on mirror failure</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>I-5</td><td>Every lever kind has an apply handler and a revert handler in the Control Plane</td><td>P1</td><td><span class="pill open">3 of 14</span></td></tr>
+    <tr><td>I-6</td><td>Budget caps apply to live traffic keys (not newly minted keys) and enforce at the gateway</td><td>P1</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>I-7</td><td>Compression runs a real LLMLingua-2 model in production, or the external model hub is formally the sole compressor</td><td>P1</td><td><span class="pill part">Partial</span></td></tr>
+  </table></div></div></details>
+
+  <details open><summary>GOVERNANCE, SECURITY &amp; TENANCY</summary><div class="body"><div class="tscroll"><table>
+    <tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th></tr>
+    <tr><td>G-1</td><td>Policy (OPA) evaluates every call in the deployed gateway chain; outage fails open unless configured closed</td><td>P1</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>G-2</td><td>All Control Plane mutations require a service credential; virtual-key minting is never anonymous</td><td>P1</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>G-3</td><td>Dashboard enforces the admin role for apply/revert/config actions</td><td>P1</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>G-4</td><td>Row-level security is forced and the tenant GUC is set on every connection — cross-tenant reads are impossible</td><td>P2</td><td><span class="pill plan">Planned</span></td></tr>
+    <tr><td>G-5</td><td>Prompt and completion text is redacted before leaving the customer boundary</td><td>P2</td><td><span class="pill plan">Planned</span></td></tr>
+  </table></div></div></details>
+
+  <details open><summary>ADOPTION &amp; DEVELOPER EXPERIENCE</summary><div class="body"><div class="tscroll"><table>
+    <tr><th>ID</th><th>Requirement</th><th>Priority</th><th>Status</th></tr>
+    <tr><td>A-1</td><td>First value (attributed spend visible) within 5 minutes via base-URL swap only</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>A-2</td><td>SDK adds no heavy dependencies and makes no network calls on the hot path</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>A-3</td><td>Framework integrations are optional and duck-typed</td><td>P0</td><td><span class="pill ok">Shipped</span></td></tr>
+    <tr><td>A-4</td><td>The single prose doc (CLAUDE.md) states only what the deployed system does</td><td>P0</td><td><span class="pill open">Open</span></td></tr>
+    <tr><td>A-5</td><td>CI gates dashboard lint and build in addition to tests</td><td>P0</td><td><span class="pill open">Open</span></td></tr>
+  </table></div></div></details>
+  </div>
+
+  <h3 style="margin-top:32px">Non-functional requirements</h3>
+  <div class="grid g3">
+    <div class="card"><span class="k">Availability</span><p>AEP must never be the reason a customer's product is down. Every sidecar and external dependency degrades open; the gateway's added p50 latency stays under 30 ms excluding compression.</p></div>
+    <div class="card"><span class="k">Correctness</span><p>Savings figures are reproducible from the rate card and trace data. No metric double-counts calls as tasks. Structural tests enforce the checkpoint floor and codegen freshness.</p></div>
+    <div class="card"><span class="k">Auditability</span><p>Every configuration change is versioned, attributable to an action item and operator, and revertible. Gate refusals are logged with reason.</p></div>
+    <div class="card"><span class="k">Portability</span><p>Standard PostgreSQL, standard OpenAI-compatible surface, provider-neutral. No dependency on a specific cloud for the application layer.</p></div>
+    <div class="card"><span class="k">Operability</span><p>One command starts the stack locally; health endpoints on every service; single-worker constraint for the scheduler enforced by lock, not by convention.</p></div>
+    <div class="card"><span class="k">Privacy</span><p>Until redaction ships, deployments must treat the tracing backend as inside the trust boundary and document this to customers.</p></div>
+  </div>
+</div></section>
+
+<!-- 12 ROADMAP -->
+<section id="roadmap"><div class="wrap">
+  <div class="num">12 · ROADMAP</div>
+  <h2>Four phases, ordered by leverage</h2>
+  <p class="sub">Phases are sequenced by risk-reduction per unit of change, not by calendar. Phase 0 is tiny and non-negotiable; Phase 1 is the product; Phases 2–3 are what let it serve many tenants at scale.</p>
+
+  <figure class="diagram">
+    <pre class="mermaid">
+flowchart LR
+  P0["<b>Phase 0 · Make it safe</b><br/>• 24h eval freshness default<br/>• lint + build in CI<br/>• truth-correct the docs<br/>• schedule untagged_spend"]
+  P1["<b>Phase 1 · Complete the loop</b><br/>• apply + revert for all levers<br/>• fix compression measurement<br/>• real LLMLingua-2 in prod<br/>• budget enforcement on live keys<br/>• OPA back in the chain"]
+  P2["<b>Phase 2 · Trust &amp; tenancy</b><br/>• authenticate Control Plane<br/>• enforce admin role<br/>• FORCE RLS + tenant GUC<br/>• PII redaction layer"]
+  P3["<b>Phase 3 · Scale</b><br/>• OLAP store past the trace ceiling<br/>• OTel collector spine<br/>• multi-provider routing<br/>• learned router · distillation tier"]
+  P0 --> P1 --> P2 --> P3
+  style P0 fill:#3b1d1d,stroke:#f87171,color:#fff
+  style P1 fill:#12302a,stroke:#6ee7b7,color:#fff
+  style P2 fill:#2b2410,stroke:#fbbf24,color:#fff
+  style P3 fill:#10203a,stroke:#60a5fa,color:#fff
+    </pre>
+    <figcaption>Each phase leaves the system strictly safer and more complete than the one before.</figcaption>
+  </figure>
+
+  <div class="toolbar"><button class="chip" data-toggle-all="phases">Expand / collapse all</button></div>
+  <div data-group="phases">
+  <details open><summary>Phase 0 — Make it safe <span class="pill open" style="margin-left:8px">small · immediate</span></summary><div class="body">
+    <ul>
+      <li><b>Eval freshness default → 24h.</b> Change one constant in the gate module; remove the test fixture that papers over it; set the env var in deploy templates. Closes the highest-severity gap.</li>
+      <li><b>CI gates for the dashboard.</b> Add lint and build alongside tests so mechanical TSX splits can no longer ship un-linted.</li>
+      <li><b>Documentation truth.</b> Correct the four load-bearing claims in the single prose doc (policy chain, budget enforcement, SDK deps, control-plane key) so every contributor and agent starts from reality.</li>
+      <li><b>Schedule <code>untagged_spend</code>.</b> A governance signal that never runs is worse than none.</li>
+    </ul>
+    <p><b>Exit criterion:</b> a stale score cannot unlock an apply; CI fails on a lint error; the docs describe the deployed system.</p>
+  </div></details>
+
+  <details><summary>Phase 1 — Complete the loop <span class="pill ok" style="margin-left:8px">the product</span></summary><div class="body">
+    <ul>
+      <li><b>Apply + revert for every lever.</b> Add Control Plane handlers and gateway channels for cache threshold, batch routing, reasoning effort, structured output; promote the two multi-agent sub-detectors to first-class items; define SDK-side hooks for context trimming and swarm de-duplication.</li>
+      <li><b>Compression measurement.</b> Align the trace field the gateway writes with the one Economics reads so compression ROI and routing confidence report real numbers.</li>
+      <li><b>Real compression in production.</b> Either ship the LLMLingua-2 model in the compressor image or formally designate the external model hub as the sole compressor and delete the dead code path.</li>
+      <li><b>Budget enforcement.</b> Apply caps to the keys that carry live traffic; enforce at the gateway; expose remaining budget in the dashboard. Turns <code>runaway_risk</code> from a warning into a control.</li>
+      <li><b>Policy in the chain.</b> Restore the OPA hook to both deployed gateway configs so <code>governance_gap</code>'s "block at gateway" suggestion becomes possible.</li>
+    </ul>
+    <p><b>Exit criterion:</b> 14 of 14 rules complete detect → gate → apply → effect → measure; realized savings dashboard shows observed deltas.</p>
+  </div></details>
+
+  <details><summary>Phase 2 — Trust &amp; tenancy <span class="pill part" style="margin-left:8px">before real multi-tenant use</span></summary><div class="body">
+    <ul>
+      <li><b>Authenticate the Control Plane.</b> Require a service credential on every mutation; wire the existing control-plane key through AIE and dashboard BFF.</li>
+      <li><b>Enforce the admin role</b> in the dashboard for apply / revert / config.</li>
+      <li><b>Force RLS.</b> Switch tenant policies to FORCE and set the tenant GUC on every connection so isolation is structural rather than by convention.</li>
+      <li><b>PII redaction.</b> Introduce a collector layer that redacts prompt/completion content before it leaves the customer boundary.</li>
+    </ul>
+    <p><b>Exit criterion:</b> a penetration test cannot mint keys, apply items, or read another tenant's rows without credentials.</p>
+  </div></details>
+
+  <details><summary>Phase 3 — Scale <span class="pill plan" style="margin-left:8px">end-state architecture</span></summary><div class="body">
+    <ul>
+      <li><b>OLAP store</b> (e.g. ClickHouse) to replace the ~1000-trace scan ceiling and enable long-window analytics.</li>
+      <li><b>OTel collector spine</b> so any tracing backend can be swapped in.</li>
+      <li><b>Multi-provider routing</b> across OpenAI, Anthropic, Azure, Gemini with per-feature cost/quality tiers.</li>
+      <li><b>Learned router</b> (RouteLLM-style) that picks the cheapest model predicted to clear quality for each request.</li>
+      <li><b>Offline distillation</b> registered as a first-class tier the downgrade rule can target.</li>
+    </ul>
+    <p><b>Exit criterion:</b> analytics over months of traffic; routing decisions per request rather than per feature.</p>
+  </div></details>
+  </div>
+</div></section>
+
+<!-- 13 METRICS -->
+<section id="metrics"><div class="wrap">
+  <div class="num">13 · SUCCESS METRICS</div>
+  <h2>How we will know it worked</h2>
+  <div class="tscroll"><table>
+    <tr><th>Metric</th><th>Definition</th><th>Target</th></tr>
+    <tr><td>Time to first value</td><td>From first request through gateway to first attributed spend visible in dashboard</td><td>≤ 5 minutes</td></tr>
+    <tr><td>Attribution coverage</td><td>Share of spend carrying all six tags</td><td>≥ 95% per project</td></tr>
+    <tr><td>Loop completeness</td><td>Rules that complete detect → gate → apply → effect → measure</td><td>14 / 14</td></tr>
+    <tr><td>Realized savings</td><td>Sum of observed before/after deltas for applied items (not estimates)</td><td>Reported monthly; ≥ 15% of addressable spend in first quarter of use</td></tr>
+    <tr><td>Quality incidents from applied levers</td><td>Applied items later reverted for user-visible quality regression</td><td>0 unlocked by a stale or missing eval</td></tr>
+    <tr><td>Tail compression</td><td>p99 / p50 cost-per-task ratio for features with runaway items applied</td><td>Reduced by ≥ 50%</td></tr>
+    <tr><td>Gateway overhead</td><td>Added p50 latency excluding compression</td><td>&lt; 30 ms</td></tr>
+    <tr><td>Governance drift</td><td>Config changes made outside the Control Plane</td><td>0</td></tr>
+  </table></div>
+</div></section>
+
+<!-- 14 RISKS -->
+<section id="risks"><div class="wrap">
+  <div class="num">14 · RISKS &amp; MITIGATIONS</div>
+  <h2>What could go wrong, and what we do about it</h2>
+  <div class="tscroll"><table>
+    <tr><th>Risk</th><th>Impact</th><th>Mitigation</th></tr>
+    <tr><td>A stale eval unlocks a harmful apply</td><td>Quality regression shipped with a green badge</td><td>Phase 0 fix; freshness enforced in code; env override documented</td></tr>
+    <tr><td>Savings numbers are projections that don't materialise</td><td>Loss of trust with finance</td><td>Report only observed before/after; label estimates as estimates until verified</td></tr>
+    <tr><td>Eval judge is itself an LLM</td><td>Noisy or biased scores</td><td>Dedicated rubric per lever; minimum sample size; threshold configurable; results stored as Langfuse scores for audit</td></tr>
+    <tr><td>Trace backend scan ceiling</td><td>Metrics blind beyond ~1000 traces per window</td><td>Postgres read-model today; OLAP store in Phase 3</td></tr>
+    <tr><td>Gateway becomes a single point of failure</td><td>Customer outage</td><td>Fail-open hooks; stateless proxy; horizontal scaling; Control Plane pushes are idempotent</td></tr>
+    <tr><td>Unauthenticated Control Plane in a shared deployment</td><td>Key minting / config change by anyone on the network</td><td>Network isolation now; Phase 2 authentication</td></tr>
+    <tr><td>Un-redacted content in the tracing backend</td><td>Privacy / compliance exposure</td><td>Contractual boundary today; redaction layer in Phase 2</td></tr>
+    <tr><td>Documentation drift</td><td>Contributors and agents build on false premises</td><td>Single prose doc; CI-checked generated artifacts; Phase 0 truth pass</td></tr>
+  </table></div>
+</div></section>
+
+<!-- 15 GLOSSARY -->
+<section id="glossary"><div class="wrap">
+  <div class="num">15 · GLOSSARY</div>
+  <h2>Plain-language definitions</h2>
+  <div class="grid g3">
+    <div class="card"><b>Action item</b><p>A concrete, quantified saving with a button. Has a kind, a scope, a dollar estimate, a quality-risk label and an apply payload.</p></div>
+    <div class="card"><b>Eval gate</b><p>The check that refuses to apply a saving unless a fresh quality score clears the threshold.</p></div>
+    <div class="card"><b>Lever</b><p>A configuration change that reduces cost: cheaper model, compressed prompt, cache, batch routing, budget cap.</p></div>
+    <div class="card"><b>Task</b><p>A user-visible unit of work that may involve many LLM calls. AEP measures cost per task, not per call.</p></div>
+    <div class="card"><b>Tail risk</b><p>How much worse the expensive outliers (p90, p99) are than the typical case (p50). High tail = runaway risk.</p></div>
+    <div class="card"><b>Gateway</b><p>The proxy your app talks to instead of the model provider. Where AEP observes and intervenes.</p></div>
+    <div class="card"><b>Control Plane</b><p>The single service allowed to change gateway configuration. Every applied item goes through it.</p></div>
+    <div class="card"><b>Fail-open</b><p>If a helper (policy, cache, compressor) is unavailable, traffic proceeds without it rather than failing.</p></div>
+    <div class="card"><b>Rung 0</b><p>The zero-code adoption path: swap the base URL, get attribution.</p></div>
+  </div>
+</div></section>
+
+<!-- 16 CLOSE -->
+<section id="close"><div class="wrap">
+  <div class="num">16 · IS THIS THE PRODUCT YOU NEEDED?</div>
+  <h2>Tick what is true for you</h2>
+  <p class="sub">Be honest. Each statement below is a problem AEP is built to remove.</p>
+
+  <div data-checklist>
+    <label class="check"><input type="checkbox"> <span>Our AI bill arrives as one number and we cannot say which team, feature or agent caused it.</span></label>
+    <label class="check"><input type="checkbox"> <span>We know a cheaper model or a shorter prompt would save money, but nobody wants to own the quality risk of flipping the switch.</span></label>
+    <label class="check"><input type="checkbox"> <span>Our averages look fine, and yet some tasks cost 20–50× the median and we find out after the fact.</span></label>
+    <label class="check"><input type="checkbox"> <span>Recommendations we get are generic — no dollar figure, no button, no evidence.</span></label>
+    <label class="check"><input type="checkbox"> <span>Gateway or routing configuration is edited by hand, by several people, with no versioned audit trail.</span></label>
+    <label class="check"><input type="checkbox"> <span>Adopting a FinOps tool has always meant a rewrite, a heavyweight SDK, or weeks of integration.</span></label>
+    <label class="check"><input type="checkbox"> <span>We have to be able to state our AI cost-governance rule to leadership in one sentence.</span></label>
+  </div>
+  <div class="score" data-score>Ticked <b>0</b> of 7.</div>
+
+  <div class="callout" style="margin-top:28px"><b class="t">The one-sentence rule</b>"Every dollar of AI spend is attributed, every saving is quantified, and nothing that cuts cost ships without passing a quality eval." That sentence is the product. The MONITOR layer that makes the first clause true is built. The gate that makes the third clause true is built. The roadmap above is the work of making the second clause true for all fourteen levers, and then making the whole thing safe to run for many tenants. If you ticked three or more boxes, this is the product you needed.</div>
+
+  <div class="cta">
+    <a class="btn primary" href="#idea">Back to the loop</a>
+    <a class="btn" href="#roadmap">Roadmap</a>
+    <a class="btn" href="#" onclick="window.print();return false;">Print / Save as PDF</a>
+  </div>
+</div></section>
+
+<footer><div class="wrap">AEP — Agent Economics Platform · Product Requirements Document v1.0 · Source of truth for implementation status is the code and its tests; this document describes intent and current position.</div></footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad:true, theme:'dark', securityLevel:'loose',
+    themeVariables:{ primaryColor:'#1b2547', primaryTextColor:'#e8ecf8', primaryBorderColor:'#60a5fa', lineColor:'#aab4d4', secondaryColor:'#151d3a', tertiaryColor:'#111832', fontFamily:'Inter, Segoe UI, Roboto, sans-serif', fontSize:'14px', actorBkg:'#1b2547', actorBorder:'#60a5fa', actorTextColor:'#e8ecf8', signalColor:'#aab4d4', signalTextColor:'#e8ecf8', noteBkgColor:'#2b2410', noteTextColor:'#fbbf24', noteBorderColor:'#fbbf24' },
+    flowchart:{ htmlLabels:true, curve:'basis' }, sequence:{ useMaxWidth:true }
+  });
+
+  // reading progress
+  const bar=document.getElementById('readbar');
+  addEventListener('scroll',()=>{const h=document.documentElement;bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%';},{passive:true});
+
+  // tabs
+  document.querySelectorAll('.tabs').forEach(t=>{
+    const g=t.dataset.tabs;
+    t.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+      t.querySelectorAll('.tab').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+      document.querySelectorAll(`.pane[data-tabs="${g}"]`).forEach(p=>p.classList.toggle('active',p.dataset.pane===b.dataset.pane));
+    }));
+  });
+
+  // filters
+  document.querySelectorAll('.chips[data-filter]').forEach(c=>{
+    const scope=c.nextElementSibling;
+    c.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{
+      c.querySelectorAll('.chip').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+      const cat=b.dataset.cat;
+      scope.querySelectorAll('.rule').forEach(r=>r.classList.toggle('show',cat==='all'||r.dataset.cat.split(' ').includes(cat)));
+    }));
+  });
+
+  // expand/collapse all
+  document.querySelectorAll('[data-toggle-all]').forEach(b=>b.addEventListener('click',()=>{
+    const g=document.querySelector(`[data-group="${b.dataset.toggleAll}"]`);
+    const all=[...g.querySelectorAll('details')]; const open=all.some(d=>!d.open);
+    all.forEach(d=>d.open=open);
+  }));
+
+  // progress bars animate on view
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.style.width=e.target.dataset.w+'%';io.unobserve(e.target);}}),{threshold:.3});
+  document.querySelectorAll('.bar i').forEach(i=>io.observe(i));
+
+  // checklist
+  const cl=document.querySelector('[data-checklist]'); const sc=document.querySelector('[data-score] b');
+  cl.addEventListener('change',()=>{const n=cl.querySelectorAll('input:checked').length; sc.textContent=n;
+    const s=document.querySelector('[data-score]'); s.innerHTML=`Ticked <b>${n}</b> of 7.`+(n>=3?' <span class="pill ok" style="margin-left:8px">This is the product you needed.</span>':'');});
+
+  // scroll spy
+  const links=[...document.querySelectorAll('nav.top a.l')]; const secs=links.map(a=>document.querySelector(a.getAttribute('href')));
+  const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id));}}),{rootMargin:'-40% 0px -55% 0px'});
+  secs.forEach(s=>s&&spy.observe(s));
+
+  // print: open everything
+  addEventListener('beforeprint',()=>{document.querySelectorAll('details').forEach(d=>d.open=true);document.querySelectorAll('.bar i').forEach(i=>i.style.width=i.dataset.w+'%');});
+</script>
+</body>
+</html>
