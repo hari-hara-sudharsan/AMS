@@ -5,6 +5,7 @@ import {
   executePreviewAction,
   getPreviewState,
   rejectPreviewAction,
+  refreshSamplePortfolio,
   resetPreviewState,
   setPreviewScenario,
 } from './store'
@@ -130,6 +131,7 @@ export async function routePreviewApi<T>(path: string, options?: RequestInit): P
   }
 
   if (pathname === '/api/metrics/sync' && method === 'POST') {
+    refreshSamplePortfolio()
     return {
       rows_synced: 0,
       targets: 10,

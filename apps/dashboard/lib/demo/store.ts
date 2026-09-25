@@ -194,7 +194,7 @@ function buildInitialActionItems(): PreviewActionItem[] {
       projectKey: 'fraud-detection-assistant',
       kind: 'enable_cache',
       title: 'Expand cache coverage for feature lookups',
-      monthly: 1_120,
+      monthly: 620,
       priority: 'LOW',
       confidence: 79,
       rationale: 'Stable feature vectors qualify for longer TTL semantic cache.',
@@ -204,7 +204,7 @@ function buildInitialActionItems(): PreviewActionItem[] {
       projectKey: 'claims-intelligence',
       kind: 'batch_candidate',
       title: 'Batch non-urgent claim summarization',
-      monthly: 1_840,
+      monthly: 840,
       priority: 'LOW',
       confidence: 77,
       rationale: 'Defer overnight batch window for non-SLA workloads.',
@@ -629,6 +629,12 @@ export function rejectPreviewAction(id: string) {
 
 export function markWalkthroughComplete() {
   commit({ ...state, lastWalkthroughAt: new Date().toISOString() })
+}
+
+export function refreshSamplePortfolio() {
+  const activity = nextActivity('Portfolio Sync', 'refreshed illustrative portfolio metrics', state.activity)
+  const notifications = nextNotification('Portfolio refreshed.', 'info', state.notifications, state.revision)
+  commit({ ...state, activity, notifications })
 }
 
 export function getPreviewProjectsResponse() {

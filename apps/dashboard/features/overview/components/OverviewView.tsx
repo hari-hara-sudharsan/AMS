@@ -45,7 +45,7 @@ import { SegmentedControl, Toolbar } from '../../../components/ui/Toolbar'
 import { KpiCard } from './KpiCard'
 import { OpportunityRow } from './OpportunityRow'
 import { isAmsPreviewMode } from '../../../lib/demo/mode'
-import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider'
+import { usePreviewRevision, useSampleWorkspace } from '../../../lib/demo/PreviewPortfolioProvider'
 import { PreviewControlCenter } from '../../../components/preview/PreviewControlCenter'
 import { WorkspaceActivityFeed } from '../../../components/preview/WorkspaceActivityFeed'
 import { setWorkspacePeriod } from '../../../lib/demo/store'
@@ -55,6 +55,7 @@ export function OverviewView() {
   const router = useRouter()
   const { project, projects, projectMap, hydrated: projectHydrated, setProject } = useProject()
   const previewRevision = usePreviewRevision()
+  const { ready: sampleReady, enabled: sampleEnabled } = useSampleWorkspace()
 
   // ── Core data state ──────────────────────────────────────
   const [cpt, setCpt] = useState<CostPerTaskResponse | null>(null)
@@ -471,10 +472,11 @@ export function OverviewView() {
     // absent value as hydrated so older providers (and embedded consumers) do
     // not suppress the initial overview request forever.
     if (projectHydrated === false) return
+    if (!sampleReady) return
     doFetch()
     return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project, timeWindow, refreshTick, projectHydrated, previewRevision])
+  }, [project, timeWindow, refreshTick, projectHydrated, previewRevision, sampleReady])
 
   useEffect(() => {
     if (!isAmsPreviewMode()) return
@@ -516,6 +518,19 @@ export function OverviewView() {
   async function handleSync() {
     if (isSyncing) return
     setIsSyncing(true)
+
+    if (sampleEnabled || isAmsPreviewMode()) {
+      try {
+        await api.metrics.sync()
+        await pollUntilSynced(null)
+      } finally {
+        if (!syncCancelledRef.current) {
+          setRefreshTick((t) => t + 1)
+          setIsSyncing(false)
+        }
+      }
+      return
+    }
 
     // Baseline the last completed run so we can detect when a fresh cycle lands.
     let baselineRunAt: string | null = null

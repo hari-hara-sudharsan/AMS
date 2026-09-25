@@ -32,14 +32,37 @@ function windowBounds() {
   return { from: from.toISOString(), to: to.toISOString() }
 }
 
-function monthlySpend() {
+function portfolioScale() {
   const s = getPreviewState()
-  return Math.round(s.monthlySpendUsd * s.costMultiplier * periodScale(s.period))
+  return s.costMultiplier * periodScale(s.period)
 }
 
-function taskCount() {
+function trafficScale() {
   const s = getPreviewState()
-  return Math.round(PREVIEW_REQUESTS_M * 1_000_000 * s.trafficMultiplier * periodScale(s.period))
+  return s.trafficMultiplier * periodScale(s.period)
+}
+
+function monthlySpend(projectKey?: string) {
+  const s = getPreviewState()
+  const scale = portfolioScale()
+  if (!projectKey) {
+    return Math.round(s.monthlySpendUsd * scale)
+  }
+  const p = PREVIEW_PROJECTS.find((x) => x.key === projectKey)
+  if (!p) return 0
+  const share = p.monthlyCostUsd / PREVIEW_MONTHLY_SPEND_BASE
+  return Math.round(s.monthlySpendUsd * share * scale)
+}
+
+function taskCount(projectKey?: string) {
+  const scale = trafficScale()
+  if (!projectKey) {
+    return Math.round(PREVIEW_REQUESTS_M * 1_000_000 * scale)
+  }
+  const p = PREVIEW_PROJECTS.find((x) => x.key === projectKey)
+  if (!p) return 0
+  const share = p.requests / PREVIEW_PROJECTS.reduce((sum, x) => sum + x.requests, 0)
+  return Math.round(PREVIEW_REQUESTS_M * 1_000_000 * share * scale)
 }
 
 function filterActions(project?: string, status?: string): PreviewActionItem[] {
@@ -62,8 +85,8 @@ function filterActions(project?: string, status?: string): PreviewActionItem[] {
 export function buildOverviewV2(filters: MetricsFilters & { window?: string }): MetricsOverviewV2Response {
   const { from, to } = windowBounds()
   const project = filters.project || ''
-  const spend = monthlySpend()
-  const tasks = taskCount()
+  const spend = monthlySpend(project || undefined)
+  const tasks = taskCount(project || undefined)
   const cpt = tasks > 0 ? spend / tasks : null
   const s = getPreviewState()
   const openItems = filterActions(project || undefined, 'open')
@@ -76,10 +99,11 @@ export function buildOverviewV2(filters: MetricsFilters & { window?: string }): 
     tagged_pct: 94,
   }))
 
-  const byAgent = PREVIEW_PROJECTS.slice(0, 6).map((p) => ({
-    agent_name: p.name,
-    task_count: p.requests,
-    cost_usd: Math.round((p.monthlyCostUsd / PREVIEW_MONTHLY_SPEND_BASE) * spend),
+  const agentRows = getPreviewState().agents.slice(0, 6)
+  const byAgent = agentRows.map((a) => ({
+    agent_name: a.name,
+    task_count: Math.round(tasks * (a.tasksEvaluated / 4_760_000)),
+    cost_usd: Math.round(spend * (a.tasksEvaluated / 4_760_000)),
     tagged_pct: 91,
   }))
 

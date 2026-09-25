@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { isAmsPreviewMode } from './demo/mode';
+import { useSampleWorkspace } from './demo/PreviewPortfolioProvider';
 import { getPreviewProjectsResponse, subscribePreviewState } from './demo/store';
 
 const STORAGE_KEY = 'aep_selected_project';
@@ -23,6 +24,7 @@ const ProjectContext = createContext<ProjectContextValue>({
 });
 
 export function ProjectProvider({ children }: { children: React.ReactNode }) {
+  const { ready: sampleReady, enabled: sampleEnabled } = useSampleWorkspace();
   const [projects, setProjects] = useState<string[]>([]);
   const [projectMap, setProjectMap] = useState<Record<string, string>>({});
   const [hydrated, setHydrated] = useState(false);
@@ -37,8 +39,10 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (!sampleReady) return;
+
     const load = () => {
-      if (isAmsPreviewMode()) {
+      if (sampleEnabled || isAmsPreviewMode()) {
         const data = getPreviewProjectsResponse();
         setProjects(data.projects);
         setProjectMap(data.projectMap);
@@ -54,9 +58,9 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
         .catch(() => {});
     };
     load();
-    if (!isAmsPreviewMode()) return;
+    if (!sampleEnabled && !isAmsPreviewMode()) return;
     return subscribePreviewState(load);
-  }, []);
+  }, [sampleReady, sampleEnabled]);
 
   const setProject = (p: string) => {
     setProjectState(p);
