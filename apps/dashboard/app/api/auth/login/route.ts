@@ -19,15 +19,11 @@ export async function POST(request: NextRequest) {
   let password = ''
   let redirectAfterLogin = false
   let nextRaw: string | undefined
-  try {
-    const parsed = await parseLoginRequest(request)
-    email = parsed.email
-    password = parsed.password
-    redirectAfterLogin = parsed.redirectAfterLogin
-    nextRaw = parsed.nextRaw
-  } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 })
-  }
+  const parsed = await parseLoginRequest(request)
+  email = parsed.email
+  password = parsed.password
+  redirectAfterLogin = parsed.redirectAfterLogin
+  nextRaw = parsed.nextRaw
 
   if (!email || !password) {
     return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })

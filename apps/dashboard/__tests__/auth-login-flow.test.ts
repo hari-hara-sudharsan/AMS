@@ -23,6 +23,16 @@ describe('login → session → protected route', () => {
     Object.assign(process.env, snapshot)
   })
 
+  it('middleware does not block /overview (page auth is in Server layouts)', async () => {
+    const overviewRes = await middleware(
+      new NextRequest('http://localhost:3000/overview', {
+        headers: { cookie: '' },
+      }),
+    )
+    expect(overviewRes.status).toBe(200)
+    expect(overviewRes.headers.get('location')).toBeNull()
+  })
+
   it('sample login cookie is accepted when Edge middleware lacks AMS_SAMPLE_WORKSPACE env', async () => {
     const loginRes = await POST(
       new NextRequest('http://localhost:3000/api/auth/login', {
@@ -41,6 +51,7 @@ describe('login → session → protected route', () => {
       }),
     )
     expect(overviewRes.status).toBe(200)
+    expect(overviewRes.headers.get('location')).toBeNull()
   })
 
   it('form POST login redirects to overview with session cookie', async () => {
