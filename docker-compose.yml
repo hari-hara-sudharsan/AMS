@@ -229,6 +229,8 @@ services:
       - NEURO_DATABASE_URL=${NEURO_DATABASE_URL:-postgresql://${POSTGRES_USER:-aep}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-aep}?sslmode=disable}
       - NEURO_USERS_TABLE=${NEURO_USERS_TABLE:-app_user}
       - AUTH_SESSION_SECRET=${AUTH_SESSION_SECRET:-}
+      # Illustrative enterprise portfolio for product walkthroughs (off by default).
+      - NEXT_PUBLIC_AMS_DEMO_MODE=${NEXT_PUBLIC_AMS_DEMO_MODE:-false}
     depends_on:
       postgres:
         condition: service_healthy

@@ -55,7 +55,13 @@ import type {
   AgentROIResponse,
 } from './types'
 
+import { isAmsPreviewMode } from './demo/mode'
+import { routePreviewApi } from './demo/router'
+
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
+  if (isAmsPreviewMode()) {
+    return routePreviewApi<T>(path, options)
+  }
   const res = await fetch(path, { ...options, cache: 'no-store' })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))

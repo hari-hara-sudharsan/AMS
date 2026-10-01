@@ -31,8 +31,12 @@ import { BreakdownTab } from './BreakdownTab';
 import { ChargebackTab } from './ChargebackTab';
 import { ComplianceTab } from './ComplianceTab';
 import { DataBar } from './DataBar';
+import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
+import { isAmsPreviewMode } from '../../../lib/demo/mode';
+import { getPreviewProjectsResponse } from '../../../lib/demo/store';
 
 export function AttributionView() {
+  const previewRevision = usePreviewRevision();
   const [project, setProject] = useState('');
   const [projects, setProjects] = useState<string[]>([]);
   const [timeWindow, setTimeWindow] = useState<TW>(DEFAULT_TIME_WINDOW);
@@ -91,10 +95,15 @@ export function AttributionView() {
   }, []);
 
   useEffect(() => {
+    if (isAmsPreviewMode()) {
+      const d = getPreviewProjectsResponse();
+      if (d.projects.length) setProjects(d.projects);
+      return;
+    }
     fetch('/api/metrics/projects').then(r => r.json())
       .then((d: { projects?: string[] }) => { if (d.projects?.length) setProjects(d.projects); })
       .catch(() => {});
-  }, []);
+  }, [previewRevision]);
 
   const load = useCallback(async () => {
     // A specific project → query just it. "All Projects" (empty) → fan out to
@@ -167,7 +176,7 @@ export function AttributionView() {
     } finally {
       setLoading(false);
     }
-  }, [project, projects, timeWindow, tab, timeRange]);
+  }, [project, projects, timeWindow, tab, timeRange, previewRevision]);
 
   useEffect(() => { load(); }, [load]);
 

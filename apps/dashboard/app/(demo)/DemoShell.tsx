@@ -19,6 +19,9 @@ import {
 import { ProjectProvider } from '../../lib/ProjectContext';
 import UserMenu from '../../components/layout/UserMenu';
 import { titleForPath } from '../../lib/nav';
+import { isAmsPreviewMode } from '../../lib/demo/mode';
+import { PreviewPortfolioProvider } from '../../lib/demo/PreviewPortfolioProvider';
+import { PreviewWorkspaceBanner } from '../../components/preview/PreviewWorkspaceBanner';
 
 type NavItem = {
   path: string;
@@ -178,9 +181,13 @@ export default function DemoShell({ children }: { children: React.ReactNode }) {
     </div>
   );
 
+  const previewMode = isAmsPreviewMode();
+
   return (
+    <PreviewPortfolioProvider>
     <ProjectProvider>
       <div className="min-h-screen bg-canvas-50 text-graphite-900">
+        {previewMode && <PreviewWorkspaceBanner />}
         {/* Mobile backdrop */}
         {mobileOpen && (
           <button
@@ -233,5 +240,6 @@ export default function DemoShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
     </ProjectProvider>
+    </PreviewPortfolioProvider>
   );
 }
