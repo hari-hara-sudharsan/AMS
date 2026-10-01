@@ -129,6 +129,8 @@ wait_healthy() {
 
     if [[ ${#unhealthy[@]} -eq 0 ]]; then
       log "all services reporting healthy after ${elapsed}s"
+      warn "first-time local login: export AMS_LOCAL_DEV_PASSWORD=... && bash scripts/bootstrap_local.sh"
+      warn "  (PowerShell: \$env:AMS_LOCAL_DEV_PASSWORD='...'; .\\scripts\\bootstrap_local.ps1)"
       return 0
     fi
 
