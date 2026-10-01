@@ -12,12 +12,28 @@ import { Empty, Loading } from './Placeholders';
 import { Surface } from '@/components/ui/Surface';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { DataTable, DataTablePanel } from '@/components/ui/DataTable';
-export function BreakdownTab({ data, loading, dim, setDim }: {
+export function BreakdownTab({ data, loading, dim, setDim, interactive, onRowClick }: {
   data: AttributionBreakdownResponse | null; loading: boolean;
   dim: BreakdownDimension; setDim: (d: BreakdownDimension) => void;
+  interactive?: boolean;
+  onRowClick?: (tagValue: string) => void;
 }) {
   const [metric, setMetric] = useState<'spend' | 'cost_task'>('spend');
-  const rows = data?.dimensions?.[dim] ?? [];
+  const [search, setSearch] = useState('');
+  const [sortKey, setSortKey] = useState<'spend' | 'tasks'>('spend');
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  let rows = data?.dimensions?.[dim] ?? [];
+  if (interactive && search.trim()) {
+    const q = search.trim().toLowerCase();
+    rows = rows.filter((r) => r.tag_value.toLowerCase().includes(q));
+  }
+  if (interactive) {
+    rows = [...rows].sort((a, b) => {
+      const av = sortKey === 'spend' ? a.spend_usd : a.task_count;
+      const bv = sortKey === 'spend' ? b.spend_usd : b.task_count;
+      return sortDir === 'asc' ? av - bv : bv - av;
+    });
+  }
 
   return (
     <div className="space-y-6">
@@ -42,6 +58,16 @@ export function BreakdownTab({ data, loading, dim, setDim }: {
         </div>
       </Surface>
 
+      {interactive && (
+        <input
+          type="search"
+          placeholder="Search tag values…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full max-w-md rounded-xl border border-graphite-200 px-3 py-2 text-sm mb-3"
+        />
+      )}
+
       <DataTablePanel
         title={`Spend by ${DIM_LABELS[dim]}`}
         description="Scan spend, share, and unit economics for each tag value."
@@ -53,9 +79,21 @@ export function BreakdownTab({ data, loading, dim, setDim }: {
             <thead>
               <tr>
                 <th className="text-left">Tag value</th>
-                <th className="text-right">Spend</th>
+                <th className="text-right">
+                  {interactive ? (
+                    <button type="button" className="font-semibold" onClick={() => { setSortKey('spend'); setSortDir(sortDir === 'desc' ? 'asc' : 'desc') }}>
+                      Spend
+                    </button>
+                  ) : 'Spend'}
+                </th>
                 <th className="text-left w-40">% of total</th>
-                <th className="text-right">Tasks</th>
+                <th className="text-right">
+                  {interactive ? (
+                    <button type="button" className="font-semibold" onClick={() => { setSortKey('tasks'); setSortDir(sortDir === 'desc' ? 'asc' : 'desc') }}>
+                      Tasks
+                    </button>
+                  ) : 'Tasks'}
+                </th>
                 <th className="text-right">Cost / task</th>
                 <th className="text-right">Avg tokens / task</th>
                 <th className="text-right">MoM</th>
@@ -66,7 +104,11 @@ export function BreakdownTab({ data, loading, dim, setDim }: {
                 const badge = badgeStyle(r.badge);
                 const mom = fmtMom(r.mom_pct);
                 return (
-                  <tr key={r.tag_value}>
+                  <tr
+                    key={r.tag_value}
+                    className={onRowClick ? 'cursor-pointer hover:bg-canvas-50' : undefined}
+                    onClick={onRowClick ? () => onRowClick(r.tag_value) : undefined}
+                  >
                     <td>
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-medium text-graphite-900 truncate">{r.tag_value}</span>

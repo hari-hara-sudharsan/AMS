@@ -14,6 +14,9 @@ import { SectionHeader } from '@/components/ui/SectionHeader';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { StatusBadge, qualityRiskBadge } from '@/components/ui/StatusBadge';
 import { ClipboardList } from 'lucide-react';
+import { isAmsPreviewMode } from '../../../lib/demo/mode';
+import { PreviewGovernancePanel } from '../../../components/preview/PreviewGovernancePanel';
+import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
 
 function fmt(n: number): string {
   if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
@@ -39,6 +42,7 @@ function WipBlock({ title, description, height = 'min-h-[6rem]' }: { title: stri
 }
 
 export default function GovernancePage() {
+  const previewRevision = usePreviewRevision();
   const [projects, setProjects] = useState<string[]>([]);
   const [projectMap, setProjectMap] = useState<Record<string, string>>({});
   const [project, setProject] = useState<string>('');
@@ -66,7 +70,7 @@ export default function GovernancePage() {
     finally { setIsLoading(false); }
   }, [project]);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => { fetchAll(); }, [fetchAll, previewRevision]);
 
   const openItems = actionItems?.items.filter(i => i.status === 'open') ?? [];
 
@@ -91,17 +95,23 @@ export default function GovernancePage() {
         </span>
       </Toolbar>
 
-      <WipBlock
-        title="Governance readiness score"
-        description="Composite score requires tag compliance, guardrail coverage, and FinOps checklist APIs (coming soon)."
-        height="min-h-[7rem]"
-      />
+      {isAmsPreviewMode() ? (
+        <PreviewGovernancePanel />
+      ) : (
+        <>
+          <WipBlock
+            title="Governance readiness score"
+            description="Composite score requires tag compliance, guardrail coverage, and FinOps checklist APIs (coming soon)."
+            height="min-h-[7rem]"
+          />
 
-      <WipBlock
-        title="Six decay forces"
-        description="Model refresh, tag compliance, guardrail gaps, eval cadence, budget discipline, and observability — status APIs coming soon."
-        height="min-h-[9rem]"
-      />
+          <WipBlock
+            title="Six decay forces"
+            description="Model refresh, tag compliance, guardrail gaps, eval cadence, budget discipline, and observability — status APIs coming soon."
+            height="min-h-[9rem]"
+          />
+        </>
+      )}
 
       <Surface padding="none" className="overflow-hidden">
         <div className="px-5 pt-5 pb-3 border-b border-graphite-100/90">

@@ -31,8 +31,16 @@ import { BreakdownTab } from './BreakdownTab';
 import { ChargebackTab } from './ChargebackTab';
 import { ComplianceTab } from './ComplianceTab';
 import { DataBar } from './DataBar';
+import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
+import { isAmsPreviewMode } from '../../../lib/demo/mode';
+import { setWorkspacePeriod } from '../../../lib/demo/store';
+import type { WorkspacePeriod } from '../../../lib/demo/workspace';
+import { getPreviewProjectsResponse } from '../../../lib/demo/store';
+import { PREVIEW_PROJECTS } from '../../../lib/demo/portfolio';
+import { ProjectDetailDrawer } from '../../../components/preview/ProjectDetailDrawer';
 
 export function AttributionView() {
+  const previewRevision = usePreviewRevision();
   const [project, setProject] = useState('');
   const [projects, setProjects] = useState<string[]>([]);
   const [timeWindow, setTimeWindow] = useState<TW>(DEFAULT_TIME_WINDOW);
@@ -58,6 +66,7 @@ export function AttributionView() {
   const [reviewPendingPrefill, setReviewPendingPrefill] = useState<PendingAgent[]>([]);
   const [fixAgent, setFixAgent] = useState<AgentGateItem | null>(null);
   const [fixDiscoveredAgent, setFixDiscoveredAgent] = useState<PendingAgent | undefined>();
+  const [detailProjectKey, setDetailProjectKey] = useState<string | null>(null);
 
   const openDiscoveredAgents = useCallback((pending: PendingAgent[]) => {
     const reviewItems = pending.filter(item => item.status === 'active');
@@ -91,10 +100,15 @@ export function AttributionView() {
   }, []);
 
   useEffect(() => {
+    if (isAmsPreviewMode()) {
+      const d = getPreviewProjectsResponse();
+      if (d.projects.length) setProjects(d.projects);
+      return;
+    }
     fetch('/api/metrics/projects').then(r => r.json())
       .then((d: { projects?: string[] }) => { if (d.projects?.length) setProjects(d.projects); })
       .catch(() => {});
-  }, []);
+  }, [previewRevision]);
 
   const load = useCallback(async () => {
     // A specific project → query just it. "All Projects" (empty) → fan out to
@@ -167,9 +181,14 @@ export function AttributionView() {
     } finally {
       setLoading(false);
     }
-  }, [project, projects, timeWindow, tab, timeRange]);
+  }, [project, projects, timeWindow, tab, timeRange, previewRevision]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!isAmsPreviewMode()) return
+    setWorkspacePeriod(timeWindow as WorkspacePeriod)
+  }, [timeWindow])
 
   return (
     <div className="space-y-6">
@@ -233,7 +252,30 @@ export function AttributionView() {
         ))}
       </div>
 
-      {tab === 'breakdown' && <BreakdownTab data={breakdown} loading={loading} dim={dim} setDim={setDim} />}
+      {tab === 'breakdown' && (
+        <BreakdownTab
+          data={breakdown}
+          loading={loading}
+          dim={dim}
+          setDim={setDim}
+          interactive={isAmsPreviewMode()}
+          onRowClick={
+            isAmsPreviewMode()
+              ? (tag) => {
+                  const byName = PREVIEW_PROJECTS.find((p) => p.name === tag || p.team === tag)
+                  if (byName) setDetailProjectKey(byName.key)
+                }
+              : undefined
+          }
+        />
+      )}
+      {isAmsPreviewMode() && (
+        <ProjectDetailDrawer
+          projectKey={detailProjectKey}
+          open={!!detailProjectKey}
+          onClose={() => setDetailProjectKey(null)}
+        />
+      )}
       {tab === 'chargeback' && <ChargebackTab data={chargeback} trend={trend} loading={loading} />}
       {tab === 'compliance' && <ComplianceTab data={compliance} gate={gate} loading={loading} onFixAgent={handleFixAgent} />}
     </div>

@@ -11,6 +11,10 @@ import { ProjectSelect } from '../../../components/shared/ProjectSelect';
 import { effectiveSavingsYr } from '../../../lib/savings';
 import { LEVERS } from '../../../lib/levers';
 import { EFFORT_CHIP_CLASS, KIND_DISPLAY, KIND_EFFORT } from '../../../lib/format';
+import { isAmsPreviewMode } from '../../../lib/demo/mode';
+import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
+import { PreviewOptimizeHero } from '../../../components/preview/PreviewOptimizeHero';
+import { RecommendationDrawer } from '../../../components/preview/RecommendationDrawer';
 
 // Levers whose action items are proposed changes for a human to review and
 // apply manually (no live before/after preview computed client-side) rather
@@ -78,6 +82,7 @@ export default function OptimizePage() {
 }
 
 function OptimizeHub() {
+  const previewRevision = usePreviewRevision();
   const { project, projects, setProject } = useProject();
   const searchParams = useSearchParams();
   const [isLoading, setIsLoading] = useState(false);
@@ -85,6 +90,7 @@ function OptimizeHub() {
   const [capturedYr, setCapturedMo] = useState<number>(0);
   const [activeTab, setActiveTab] = useState<string>('cache');
   const [modalItem, setModalItem] = useState<ActionItemDetailResponse | null>(null);
+  const [previewRecId, setPreviewRecId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const userPickedTab = useRef(false);
 
@@ -113,7 +119,7 @@ function OptimizeHub() {
     }
   }, [project]);
 
-  useEffect(() => { fetchItems(); }, [fetchItems]);
+  useEffect(() => { fetchItems(); }, [fetchItems, previewRevision]);
 
   // New project → re-evaluate which lever to land on.
   useEffect(() => { userPickedTab.current = false; }, [project]);
@@ -171,6 +177,8 @@ function OptimizeHub() {
           Eval-gated optimizations and quality-safe changes — prioritized by recoverable savings.
         </p>
       </div>
+
+      {isAmsPreviewMode() && <PreviewOptimizeHero />}
 
       <div className="flex items-center justify-between gap-3">
         <ProjectSelect value={project} onChange={setProject} projects={projects} />
@@ -315,7 +323,10 @@ function OptimizeHub() {
                   <div
                     key={item.id}
                     className="bg-white border border-slate-200/80 rounded-lg px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors group"
-                    onClick={() => handleRowClick(item)}
+                    onClick={() => {
+                      if (isAmsPreviewMode()) setPreviewRecId(item.id)
+                      else handleRowClick(item)
+                    }}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0 flex-1">
@@ -361,6 +372,13 @@ function OptimizeHub() {
         onClose={() => setModalItem(null)}
         onRefresh={fetchItems}
       />
+      {isAmsPreviewMode() && (
+        <RecommendationDrawer
+          actionId={previewRecId}
+          open={!!previewRecId}
+          onClose={() => setPreviewRecId(null)}
+        />
+      )}
     </div>
   );
 }

@@ -11,6 +11,9 @@ import type {
 import { SkeletonTableRows, SkeletonMetricTile } from '../../../components/shared/SkeletonCard';
 import { ProjectSelect } from '../../../components/shared/ProjectSelect';
 import { SegmentedControl, Toolbar } from '@/components/ui/Toolbar';
+import { isAmsPreviewMode } from '../../../lib/demo/mode';
+import { TailRiskWorkspace } from '../../../components/preview/TailRiskWorkspace';
+import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
 
 function DataBar({ project, projects, timeWindow, setProject, setTimeWindow, isLoading, isSyncing, onSync }: {
   project: string; projects: string[]; timeWindow: TimeWindow;
@@ -133,6 +136,8 @@ function buildBuckets(fromIso: string, toIso: string, n: number): { label: strin
 }
 
 export default function TailRiskPage() {
+  const previewRevision = usePreviewRevision();
+  void previewRevision;
   const [project, setProject] = useState('');
   const [projects, setProjects] = useState<string[]>([]);
   const [timeWindow, setTimeWindow] = useState<TimeWindow>(DEFAULT_TIME_WINDOW);
@@ -288,6 +293,8 @@ export default function TailRiskPage() {
           Session cost distribution, runaway agents, and retry loops that may need attention.
         </p>
       </div>
+
+      {isAmsPreviewMode() && <TailRiskWorkspace projectFilter={project || undefined} />}
 
       <DataBar
         project={project}

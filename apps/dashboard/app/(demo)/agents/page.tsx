@@ -13,6 +13,9 @@ import type { TimeWindow } from '../../../lib/time';
 import { SkeletonTableRows } from '../../../components/shared/SkeletonCard';
 import { ProjectSelect } from '../../../components/shared/ProjectSelect';
 import { fmtUsd3 } from '../../../lib/format';
+import { isAmsPreviewMode } from '../../../lib/demo/mode';
+import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider';
+import { PreviewAgentsPortfolio } from '../../../components/preview/PreviewAgentsPortfolio';
 
 function fmt(n: number): string {
   return fmtUsd3(n);
@@ -70,6 +73,7 @@ function DataBar({ project, projects, timeWindow, setProject, setTimeWindow, isL
 }
 
 export default function AgentsPage() {
+  const previewRevision = usePreviewRevision();
   const [projects, setProjects] = useState<string[]>([]);
   const [project, setProject] = useState<string>('');
   const [timeWindow, setTimeWindow] = useState<TimeWindow>(DEFAULT_TIME_WINDOW);
@@ -128,7 +132,7 @@ export default function AgentsPage() {
     finally { setIsLoading(false); }
   }, [project, timeWindow]);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  useEffect(() => { fetchAll(); }, [fetchAll, previewRevision]);
 
   return (
     <div className="space-y-8">
@@ -138,6 +142,7 @@ export default function AgentsPage() {
           Monthly run-rate spend against an LLM-estimated human baseline — by feature and agent.
         </p>
       </div>
+      {isAmsPreviewMode() && <PreviewAgentsPortfolio />}
       {/* Pre-registration ("Register project") lives on the Settings page. */}
 
       <UntaggedBanner

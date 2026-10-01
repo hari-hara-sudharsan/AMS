@@ -44,10 +44,17 @@ import { Surface } from '../../../components/ui/Surface'
 import { SegmentedControl, Toolbar } from '../../../components/ui/Toolbar'
 import { KpiCard } from './KpiCard'
 import { OpportunityRow } from './OpportunityRow'
+import { isAmsPreviewMode } from '../../../lib/demo/mode'
+import { usePreviewRevision } from '../../../lib/demo/PreviewPortfolioProvider'
+import { PreviewControlCenter } from '../../../components/preview/PreviewControlCenter'
+import { WorkspaceActivityFeed } from '../../../components/preview/WorkspaceActivityFeed'
+import { setWorkspacePeriod } from '../../../lib/demo/store'
+import type { WorkspacePeriod } from '../../../lib/demo/workspace'
 
 export function OverviewView() {
   const router = useRouter()
   const { project, projects, projectMap, hydrated: projectHydrated, setProject } = useProject()
+  const previewRevision = usePreviewRevision()
 
   // ── Core data state ──────────────────────────────────────
   const [cpt, setCpt] = useState<CostPerTaskResponse | null>(null)
@@ -467,7 +474,12 @@ export function OverviewView() {
     doFetch()
     return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [project, timeWindow, refreshTick, projectHydrated])
+  }, [project, timeWindow, refreshTick, projectHydrated, previewRevision])
+
+  useEffect(() => {
+    if (!isAmsPreviewMode()) return
+    setWorkspacePeriod(timeWindow as WorkspacePeriod)
+  }, [timeWindow])
 
   // ── Lazy MoM fetch (fires once main load is done) ─────────
   useEffect(() => {
@@ -551,8 +563,13 @@ export function OverviewView() {
   return (
     <div className="space-y-8">
       <p className="text-body-md text-graphite-500 max-w-2xl leading-relaxed -mt-2">
-        A calm view of spend, agent activity, and where optimization can help — grounded in your live economics data.
+        {isAmsPreviewMode()
+          ? 'A calm view of spend, agent activity, and where optimization can help — using one consistent illustrative enterprise portfolio.'
+          : 'A calm view of spend, agent activity, and where optimization can help — grounded in your live economics data.'}
       </p>
+
+      {isAmsPreviewMode() && <PreviewControlCenter />}
+      {isAmsPreviewMode() && <WorkspaceActivityFeed compact />}
 
       <Toolbar>
         <ProjectSelect value={project} onChange={setProject} projects={projects} className="flex-shrink-0" />
