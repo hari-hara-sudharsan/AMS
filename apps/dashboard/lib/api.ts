@@ -56,7 +56,7 @@ import type {
 } from './types'
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(path, { ...options, cache: 'no-store' })
+  const res = await fetch(path, { ...options, cache: 'no-store', credentials: 'same-origin' })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
     throw Object.assign(new Error(`API error ${res.status}`), { status: res.status, body })

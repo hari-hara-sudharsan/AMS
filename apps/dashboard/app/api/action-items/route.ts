@@ -1,5 +1,12 @@
 import { type NextRequest } from 'next/server'
+import { shouldUseSampleWorkspaceAuth } from '@/lib/auth/sampleWorkspaceEnv'
+import { listSampleWorkspaceActionItems } from '@/lib/sampleWorkspaceActionItems'
 import { proxyFetch, serviceBase } from '../_proxy'
+
+function sampleListResponse(project: string, status: string) {
+  const items = listSampleWorkspaceActionItems(project, status)
+  return Response.json({ items, total: items.length })
+}
 
 export async function GET(request: NextRequest) {
   const sp = request.nextUrl.searchParams
@@ -21,7 +28,22 @@ export async function GET(request: NextRequest) {
       const retry = await proxyFetch(url.toString())
       if (retry.ok) return retry
     }
+    if (shouldUseSampleWorkspaceAuth()) {
+      return sampleListResponse(project, status)
+    }
     return Response.json({ items: [], total: 0 })
   }
+
+  if (shouldUseSampleWorkspaceAuth()) {
+    try {
+      const data = (await response.clone().json()) as { items?: unknown[] }
+      if (!Array.isArray(data.items) || data.items.length === 0) {
+        return sampleListResponse(project, status)
+      }
+    } catch {
+      return sampleListResponse(project, status)
+    }
+  }
+
   return response
 }
