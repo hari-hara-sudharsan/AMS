@@ -27,6 +27,7 @@ function mockFetchWith(payload: TierAutoDistributionResponse) {
   vi.stubGlobal('fetch', vi.fn(async () => ({
     ok: true,
     json: async () => payload,
+    text: async () => JSON.stringify(payload),
   })))
 }
 
@@ -113,7 +114,7 @@ describe('TierAutoDistributionPanel', () => {
   })
 
   it('shows the zero/empty state (never an error banner) when all fetches fail', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 504, json: async () => ({ error: 'upstream timeout' }) })))
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 504, json: async () => ({ error: 'upstream timeout' }), text: async () => JSON.stringify({ error: 'upstream timeout' }) })))
     render(<TierAutoDistributionPanel project="test-project" {...WINDOW} />)
     await waitFor(() => {
       expect(screen.getByText(/No tier-auto traffic in this window/)).toBeInTheDocument()
