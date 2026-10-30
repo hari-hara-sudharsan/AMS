@@ -212,7 +212,7 @@ services:
       context: ./apps/dashboard
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
+      - "${DASHBOARD_HOST_PORT:-3002}:3000"
     environment:
       - AEP_API_KEY=${AEP_API_KEY}
       - AEP_MASTER_KEY=${AEP_MASTER_KEY}
@@ -231,6 +231,8 @@ services:
       - AUTH_SESSION_SECRET=${AUTH_SESSION_SECRET:-}
       # Dashboard rewrites localhost → postgres in NEURO_DATABASE_URL when this is set.
       - AMS_COMPOSE_STACK=1
+      - AMS_SIMULATION_MODE=${AMS_SIMULATION_MODE:-false}
+      - NEXT_PUBLIC_AMS_SIMULATION_MODE=${NEXT_PUBLIC_AMS_SIMULATION_MODE:-false}
     depends_on:
       postgres:
         condition: service_healthy

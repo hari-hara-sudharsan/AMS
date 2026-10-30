@@ -14,7 +14,7 @@
 # handshake has no Terraform-automatable API — a human MUST open the AWS
 # Console (Developer Tools -> Settings -> Connections), find this
 # connection, and click "Update pending connection" to authorize the
-# CTS-Retail-Intern-25 GitHub org once. No build in any of the 6 projects
+# Retail-Intern-25 GitHub org once. No build in any of the 6 projects
 # below will run until that click happens. See ../../README.md's
 # known-gaps section.
 ###############################################################################

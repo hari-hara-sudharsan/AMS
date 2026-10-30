@@ -5,6 +5,8 @@
  */
 import { type NextRequest, NextResponse } from 'next/server'
 import { verifySessionToken, SESSION_COOKIE } from '@/lib/auth/session'
+import { isSimulationMode } from '@/lib/simulation/env'
+import { simulateApiRequest } from '@/lib/simulation/handler'
 
 const PUBLIC_API_PREFIXES = ['/api/auth/login', '/api/auth/logout']
 
@@ -26,6 +28,11 @@ export async function middleware(request: NextRequest) {
 
   const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value)
   if (session) {
+    // Simulation mode answers BFF calls here, skipping the route + upstream hop.
+    if (isSimulationMode()) {
+      const simulated = await simulateApiRequest(request)
+      if (simulated) return simulated
+    }
     return NextResponse.next({ request: { headers: requestHeaders } })
   }
 

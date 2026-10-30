@@ -5,12 +5,9 @@
 import { timingSafeEqual } from 'node:crypto'
 import type { AuthUser } from './users'
 import { isSampleWorkspaceEnvEnabled } from './sampleWorkspaceEnv'
+import { SAMPLE_AUTH_EMAIL, SAMPLE_AUTH_USER_ID } from './sampleConstants'
 
-/** Stable UUID for the illustrative admin session (not a real DB row). */
-export const SAMPLE_AUTH_USER_ID = 'b1000001-0000-4000-8000-000000000099'
-
-/** Same login identifier as local seed script. */
-export const SAMPLE_AUTH_EMAIL = 'admin@example.com'
+export { SAMPLE_AUTH_EMAIL, SAMPLE_AUTH_USER_ID }
 
 /** Documented in scripts/seed_local_auth_user.sql usage example. */
 const DEFAULT_SAMPLE_PASSWORD = 'choose-a-password'

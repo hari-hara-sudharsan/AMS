@@ -262,7 +262,7 @@ variable "enable_cicd" {
 variable "github_repository" {
   description = "GitHub \"owner/repo\" this CI/CD pipeline builds from, via the shared CodeStar Connection."
   type        = string
-  default     = "CTS-Retail-Intern-25/agent-economics-platform"
+  default     = "Retail-Intern-25/agent-economics-platform"
 }
 
 variable "deploy_branch" {

@@ -22,7 +22,7 @@ control_plane_image       = "aep/control-plane:latest"
 # needs a ONE-TIME manual authorization click in the AWS Console before any
 # of the 6 CodeBuild projects can run a build.
 enable_cicd        = true
-github_repository  = "CTS-Retail-Intern-25/agent-economics-platform"
+github_repository  = "Retail-Intern-25/agent-economics-platform"
 deploy_branch      = "release/production"
 
 # --- App secrets seeded to Secrets Manager (general-purpose, out-of-band) --

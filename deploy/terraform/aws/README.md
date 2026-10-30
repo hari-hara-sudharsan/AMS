@@ -85,7 +85,7 @@ CodeBuild projects will ever run.
    AWS Console → **Developer Tools → Settings → Connections**, find the
    connection (named `<name_prefix>-github`), and click **"Update pending
    connection"** to complete the GitHub App OAuth handshake against the
-   `CTS-Retail-Intern-25/agent-economics-platform` repo. No build in any of
+   `Retail-Intern-25/agent-economics-platform` repo. No build in any of
    the 6 projects will run until that click happens. This is a real,
    documented AWS limitation, not an oversight in this module.
 2. **ECR repositories are not created here** — `ecr_repository_url` is a

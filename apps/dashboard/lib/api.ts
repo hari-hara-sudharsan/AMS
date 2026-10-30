@@ -57,11 +57,20 @@ import type {
 
 async function apiFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(path, { ...options, cache: 'no-store', credentials: 'same-origin' })
+  const text = await res.text()
+  const parseBody = (): unknown => {
+    if (!text.trim()) return null
+    try {
+      return JSON.parse(text) as unknown
+    } catch {
+      return null
+    }
+  }
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}))
+    const body = parseBody()
     throw Object.assign(new Error(`API error ${res.status}`), { status: res.status, body })
   }
-  return res.json() as Promise<T>
+  return parseBody() as T
 }
 
 function buildUrl(base: string, filters: MetricsFilters): string {

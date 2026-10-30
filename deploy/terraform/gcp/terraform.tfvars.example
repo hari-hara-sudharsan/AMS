@@ -19,7 +19,7 @@ action_item_engine_image  = "aep/action-item-engine:latest"
 control_plane_image       = "aep/control-plane:latest"
 
 # --- CI/CD (Cloud Build) -----------------------------------------------------
-repo_https_url = "https://github.com/CTS-Retail-Intern-25/agent-economics-platform.git"
+repo_https_url = "https://github.com/Retail-Intern-25/agent-economics-platform.git"
 deploy_branch  = "release/production"
 
 # REQUIRED — GitHub PAT (classic, `repo` scope) to bootstrap the Cloud Build

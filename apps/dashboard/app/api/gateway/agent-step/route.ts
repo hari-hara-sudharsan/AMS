@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { runOneAgent, type OptimizeFlags, type TagOverrides } from '@/lib/agent-exec';
+import { isSimulationMode } from '@/lib/simulation/env';
+import { simulateAgentStep } from '@/lib/simulation/agentStepSim';
 import { AGENT_DOC_LIMITS } from '@/lib/agent-doc';
 import { WORKFLOW, type SubAgentResult, type SubAgentSpec } from '@/lib/workflow';
 
@@ -78,6 +80,10 @@ export async function POST(
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'invalid JSON body' }, { status: 400 });
+  }
+
+  if (isSimulationMode()) {
+    return NextResponse.json(simulateAgentStep(body) as unknown as SubAgentResult);
   }
 
   // Inline spec (uploaded workflow) takes precedence; otherwise resolve from

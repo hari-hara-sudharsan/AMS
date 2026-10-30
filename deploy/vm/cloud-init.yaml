@@ -13,7 +13,7 @@
 #   3. Re-run the clone unit (or just trigger a deploy) once the key is authorized.
 #
 # Replace the two placeholders below before deploying:
-#   __REPO_SSH_URL__   e.g. git@github.com:CTS-Retail-Intern-25/agent-economics-platform.git
+#   __REPO_SSH_URL__   e.g. git@github.com:Retail-Intern-25/agent-economics-platform.git
 #   __KEY_VAULT_NAME__ e.g. kv-aep-eastus
 
 package_update: true

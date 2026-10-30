@@ -1,4 +1,5 @@
 import { type NextRequest } from 'next/server'
+import { isSimulationMode } from '@/lib/simulation/env'
 
 const CLASSIFIER_MODEL = 'tier-low'
 const CLASSIFIER_PROMPT_MAX_CHARS = 600
@@ -78,6 +79,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: 'invalid JSON body' }, { status: 400 })
   }
   if (!text) return Response.json({ error: 'text required' }, { status: 400 })
+  if (isSimulationMode()) return heuristicResponse(text)
 
   const gatewayUrl = process.env.LITELLM_URL || 'http://localhost:4000'
   const masterKey = process.env.LITELLM_MASTER_KEY || 'test-key'

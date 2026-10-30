@@ -8,6 +8,7 @@ import {
   parseUsage,
   type TierKey,
 } from '@/lib/gateway';
+import { isSimulationMode } from '@/lib/simulation/env';
 
 interface GenerateRequest {
   prompt: string;
@@ -53,7 +54,7 @@ export async function POST(
 
   // Caller already knows the gateway is down (classify fell back to heuristic),
   // so return an instant simulated result instead of waiting on a dead upstream.
-  if (demo) {
+  if (demo || isSimulationMode()) {
     return NextResponse.json(buildDemoCompletion(prompt, tier));
   }
 

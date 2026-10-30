@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { resolveLoginNextPath } from '@/lib/auth/loginNextPath'
@@ -21,9 +21,42 @@ export default function LoginFormClient() {
   const [error, setError] = useState(authError)
   const [loading, setLoading] = useState(false)
 
-  function handleSubmit() {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
     setError('')
     setLoading(true)
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          next: nextPath,
+        }),
+      })
+      if (res.ok) {
+        window.location.assign(nextPath)
+        return
+      }
+      const data = (await res.json().catch(() => ({}))) as { error?: string }
+      if (res.status === 401) {
+        setError('Invalid email or password')
+      } else if (res.status === 503) {
+        setError(
+          data.error?.includes('unconfigured')
+            ? 'Sign-in is not configured. Set AMS_SAMPLE_WORKSPACE=true in .env.local and restart the dev server.'
+            : 'Authentication service unavailable. Try again in a moment.',
+        )
+      } else {
+        setError(data.error ?? 'Sign-in failed')
+      }
+    } catch {
+      setError('Sign-in failed — check that the dashboard dev server is running.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -67,14 +100,7 @@ export default function LoginFormClient() {
           <h2 className="text-display-sm text-graphite-950 tracking-tight">Sign in</h2>
           <p className="mt-2 text-body-md text-graphite-500">Use your account to continue.</p>
 
-          <form
-            method="POST"
-            action="/api/auth/login"
-            className="mt-8 space-y-5"
-            onSubmit={handleSubmit}
-          >
-            <input type="hidden" name="redirect" value="true" />
-            <input type="hidden" name="next" value={nextPath} />
+          <form className="mt-8 space-y-5" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-graphite-800 mb-1.5">
                 Email

@@ -49,11 +49,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 })
   }
 
-  const token = await createSessionToken({
-    sub: user.userId,
-    email: user.email,
-    admin: user.isSuperAdmin,
-  })
+  let token: string
+  try {
+    token = await createSessionToken({
+      sub: user.userId,
+      email: user.email,
+      admin: user.isSuperAdmin,
+    })
+  } catch (err) {
+    console.error('[auth] session token error:', err instanceof Error ? err.message : err)
+    const isFormLogin = !(request.headers.get('content-type') ?? '').includes('application/json')
+    if (isFormLogin) {
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('error', 'unavailable')
+      loginUrl.searchParams.set('next', resolveLoginNextPath(nextRaw))
+      return NextResponse.redirect(loginUrl, 303)
+    }
+    return NextResponse.json({ error: 'Authentication service unavailable' }, { status: 503 })
+  }
 
   const nextPath = resolveLoginNextPath(nextRaw)
   const shouldRedirect =

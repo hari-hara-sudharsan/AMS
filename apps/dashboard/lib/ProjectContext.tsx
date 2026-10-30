@@ -36,8 +36,16 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     fetch('/api/metrics/projects')
-      .then(r => r.json())
-      .then((data: { projects?: string[]; projectMap?: Record<string, string> }) => {
+      .then(async (r) => {
+        const text = await r.text()
+        if (!text.trim()) return { projects: [], projectMap: {} }
+        try {
+          return JSON.parse(text) as { projects?: string[]; projectMap?: Record<string, string> }
+        } catch {
+          return { projects: [], projectMap: {} }
+        }
+      })
+      .then((data) => {
         const projs = data.projects ?? [];
         setProjects(projs);
         setProjectMap(data.projectMap ?? {});

@@ -283,7 +283,7 @@ variable "control_plane_secrets" {
 variable "github_repo_url" {
   description = "HTTPS clone URL of this repo, used as the ACR Task git build context for all 6 buildable services."
   type        = string
-  default     = "https://github.com/CTS-Retail-Intern-25/agent-economics-platform.git"
+  default     = "https://github.com/Retail-Intern-25/agent-economics-platform.git"
 }
 
 variable "deploy_branch" {

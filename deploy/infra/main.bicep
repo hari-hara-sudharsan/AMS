@@ -31,7 +31,7 @@ param sshPublicKey string
 param frontendDnsLabel string = 'agent-economics-dashboard'
 
 @description('SSH URL the VM uses to clone the repo for builds (read-only deploy key).')
-param repoSshUrl string = 'git@github.com:CTS-Retail-Intern-25/agent-economics-platform.git'
+param repoSshUrl string = 'git@github.com:Retail-Intern-25/agent-economics-platform.git'
 
 @description('Create the VM->Key Vault role assignment. Requires Microsoft.Authorization/roleAssignments/write (admin). Leave false and run the printed az command separately if you lack that permission.')
 param assignVmKvRole bool = false

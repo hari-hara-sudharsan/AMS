@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="150" viewBox="0 0 1200 150" role="img" aria-label="13 optimization rules, 40 metrics endpoints, 6 canonical tags, 6 gateway hooks, 5 backend services, 4 cloud targets">
+  <title>AMS at a glance</title>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.6s" begin="0.00s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="translate" from="0 14" to="0 0" dur="0.6s" begin="0.00s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .8 .2 1"/>
+    <rect x="0.5" y="10.5" width="185.7" height="128" rx="18" fill="#FFFFFF" stroke="#E2E5EE"/>
+    <rect x="24.0" y="10" width="44" height="3" rx="1.5" fill="#7C3AED"/>
+    <text x="24.0" y="82" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#0B0D16">13</text>
+    <text x="24.0" y="114" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="14" fill="#535A70">Optimization rules</text>
+    <circle cx="158.7" cy="40" r="5" fill="#7C3AED" opacity="0.9">
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="3s" begin="0.0s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.6s" begin="0.15s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="translate" from="0 14" to="0 0" dur="0.6s" begin="0.15s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .8 .2 1"/>
+    <rect x="203.2" y="10.5" width="185.7" height="128" rx="18" fill="#FFFFFF" stroke="#E2E5EE"/>
+    <rect x="226.7" y="10" width="44" height="3" rx="1.5" fill="#0891B2"/>
+    <text x="226.7" y="82" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#0B0D16">40</text>
+    <text x="226.7" y="114" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="14" fill="#535A70">Metrics endpoints</text>
+    <circle cx="361.3" cy="40" r="5" fill="#0891B2" opacity="0.9">
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="3s" begin="0.4s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.6s" begin="0.30s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="translate" from="0 14" to="0 0" dur="0.6s" begin="0.30s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .8 .2 1"/>
+    <rect x="405.8" y="10.5" width="185.7" height="128" rx="18" fill="#FFFFFF" stroke="#E2E5EE"/>
+    <rect x="429.3" y="10" width="44" height="3" rx="1.5" fill="#059669"/>
+    <text x="429.3" y="82" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#0B0D16">6</text>
+    <text x="429.3" y="114" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="14" fill="#535A70">Canonical tags</text>
+    <circle cx="564.0" cy="40" r="5" fill="#059669" opacity="0.9">
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="3s" begin="0.8s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.6s" begin="0.45s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="translate" from="0 14" to="0 0" dur="0.6s" begin="0.45s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .8 .2 1"/>
+    <rect x="608.5" y="10.5" width="185.7" height="128" rx="18" fill="#FFFFFF" stroke="#E2E5EE"/>
+    <rect x="632.0" y="10" width="44" height="3" rx="1.5" fill="#D97706"/>
+    <text x="632.0" y="82" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#0B0D16">6</text>
+    <text x="632.0" y="114" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="14" fill="#535A70">Gateway hooks</text>
+    <circle cx="766.7" cy="40" r="5" fill="#D97706" opacity="0.9">
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="3s" begin="1.2s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.6s" begin="0.60s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="translate" from="0 14" to="0 0" dur="0.6s" begin="0.60s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .8 .2 1"/>
+    <rect x="811.2" y="10.5" width="185.7" height="128" rx="18" fill="#FFFFFF" stroke="#E2E5EE"/>
+    <rect x="834.7" y="10" width="44" height="3" rx="1.5" fill="#DB2777"/>
+    <text x="834.7" y="82" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#0B0D16">5</text>
+    <text x="834.7" y="114" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="14" fill="#535A70">Backend services</text>
+    <circle cx="969.3" cy="40" r="5" fill="#DB2777" opacity="0.9">
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="3s" begin="1.6s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" dur="0.6s" begin="0.75s" fill="freeze"/>
+    <animateTransform attributeName="transform" type="translate" from="0 14" to="0 0" dur="0.6s" begin="0.75s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .8 .2 1"/>
+    <rect x="1013.8" y="10.5" width="185.7" height="128" rx="18" fill="#FFFFFF" stroke="#E2E5EE"/>
+    <rect x="1037.3" y="10" width="44" height="3" rx="1.5" fill="#0891B2"/>
+    <text x="1037.3" y="82" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="50" font-weight="700" letter-spacing="-1.5" fill="#0B0D16">4</text>
+    <text x="1037.3" y="114" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'SF Pro Display',Inter,Helvetica,Arial,sans-serif" font-size="14" fill="#535A70">Cloud targets</text>
+    <circle cx="1172.0" cy="40" r="5" fill="#0891B2" opacity="0.9">
+      <animate attributeName="opacity" values="0.9;0.3;0.9" dur="3s" begin="2.0s" repeatCount="indefinite"/>
+    </circle>
+  </g>
+</svg>

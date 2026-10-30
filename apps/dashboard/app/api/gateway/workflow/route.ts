@@ -8,6 +8,7 @@ import {
   type WorkflowResponse,
 } from '@/lib/workflow';
 import { gatewayConfig } from '@/lib/gateway';
+import { isSimulationMode } from '@/lib/simulation/env';
 
 export const maxDuration = 300;
 
@@ -69,7 +70,8 @@ export async function POST(
     cache: Boolean(body.optimize?.cache),
     compression: Boolean(body.optimize?.compression),
   };
-  const demo = Boolean(body.demo);
+  // Simulation mode never waits on the gateway — every agent uses the offline path.
+  const demo = Boolean(body.demo) || isSimulationMode();
 
   // When cache is enabled for the optimized run, register the demo feature with
   // the gateway before running — this simulates the "enable_cache action item

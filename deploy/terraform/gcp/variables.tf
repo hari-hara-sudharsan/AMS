@@ -239,7 +239,7 @@ variable "control_plane_secrets" {
 variable "repo_https_url" {
   description = "HTTPS clone URL of the GitHub repo, used by modules/cicd's google_cloudbuildv2_repository."
   type        = string
-  default     = "https://github.com/CTS-Retail-Intern-25/agent-economics-platform.git"
+  default     = "https://github.com/Retail-Intern-25/agent-economics-platform.git"
 }
 
 variable "github_pat" {
