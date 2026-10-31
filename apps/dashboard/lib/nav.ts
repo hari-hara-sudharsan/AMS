@@ -4,6 +4,7 @@ export const ROUTE_TITLES: Record<string, string> = {
   '/attribution': 'Attribution',
   '/tail-risk': 'Tail Risk',
   '/optimize': 'Optimize',
+  '/scores': 'Eval Scores',
   '/playground': 'Playground',
   '/agents': 'Agents',
   '/settings': 'Settings',

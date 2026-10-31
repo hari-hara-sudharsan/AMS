@@ -11,6 +11,7 @@ import {
   Bot,
   Settings,
   Shield,
+  ShieldCheck,
   FlaskConical,
   Menu,
   X,
@@ -35,6 +36,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { path: '/attribution', label: 'Attribution', icon: Tag },
       { path: '/tail-risk', label: 'Tail Risk', icon: AlertOctagon },
       { path: '/optimize', label: 'Optimize', icon: Zap },
+      { path: '/scores', label: 'Eval Scores', icon: ShieldCheck },
     ],
   },
   {

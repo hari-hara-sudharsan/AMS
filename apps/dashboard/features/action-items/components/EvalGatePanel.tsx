@@ -93,8 +93,10 @@ export function EvalGatePanel({
     }
   }
 
-  const langfuseUrl = process.env.NEXT_PUBLIC_LANGFUSE_URL ?? 'http://localhost:3000'
-  const scoresPageUrl = `${langfuseUrl}/scores`
+  // Without a configured Langfuse UI, fall back to the dashboard's own /scores
+  // page (the old localhost:3000 default pointed back at the dashboard and 404'd).
+  const langfuseUrl = process.env.NEXT_PUBLIC_LANGFUSE_URL?.replace(/\/$/, '')
+  const scoresPageUrl = langfuseUrl ? `${langfuseUrl}/scores` : '/scores'
 
   if (state === 'checking') {
     return (
@@ -201,7 +203,7 @@ export function EvalGatePanel({
           className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-100 transition-colors"
         >
           <ExternalLink className="h-3 w-3" />
-          Open Langfuse →
+          {langfuseUrl ? 'Open Langfuse →' : 'View eval scores →'}
         </a>
       </div>
 

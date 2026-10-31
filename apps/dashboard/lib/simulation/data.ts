@@ -678,6 +678,113 @@ export function simCostHistogram(sp: URLSearchParams): CostHistogramResponse {
 
 // ─── Action items + mutable state ─────────────────────────────────────────────
 
+// Sample system prompts and their LLMLingua-2 style compressions, so the
+// prompt-compression modal can render a real before/after diff in simulation.
+const INTAKE_SYSTEM_PROMPT = `You are the Intake Summarizer Agent for the claims operations team. Your job is to read a first-notice-of-loss (FNOL) packet and produce a structured intake record that downstream agents can rely on.
+
+Please make sure that you always read the entire packet carefully before you begin writing anything at all. The packet may contain a claimant statement, a police or incident report, photos with captions, adjuster notes, and policy excerpts. It is very important that you do not skip any of these sections, even if they appear to be repetitive or redundant.
+
+When you write the intake record, you should always include the following fields, in this exact order:
+1. Claimant name and policy number
+2. Date, time, and location of the loss
+3. Type of loss (auto, property, liability, or other)
+4. A short narrative of what happened, in plain language
+5. Injuries reported, if any
+6. Estimated damage amount, if it is stated anywhere in the packet
+7. Any red flags that may indicate potential fraud
+
+Please note that you should never invent or guess any information that is not actually present in the packet. If a field cannot be determined from the packet, you should simply write "Not provided" for that field. It is also really important that you keep the narrative factual and neutral, and that you avoid making any judgments about liability or coverage, because those decisions are made by other agents and by human adjusters later on in the process.
+
+Finally, please remember to respond only with the intake record in JSON format, and do not include any additional commentary, explanations, or apologies before or after the JSON.`
+
+const INTAKE_SYSTEM_PROMPT_COMPRESSED = `Intake Summarizer Agent, claims operations. Read FNOL packet; produce structured intake record for downstream agents.
+
+Read entire packet first: claimant statement, incident report, photo captions, adjuster notes, policy excerpts. Skip no section.
+
+Fields, in order:
+1. Claimant name, policy number
+2. Loss date, time, location
+3. Loss type (auto, property, liability, other)
+4. Short plain narrative
+5. Injuries reported
+6. Estimated damage, if stated
+7. Fraud red flags
+
+Never invent info; missing field → "Not provided". Narrative factual, neutral; no liability/coverage judgments.
+
+Respond only with intake record JSON, no commentary.`
+
+const DISCHARGE_SYSTEM_PROMPT = `You are the Discharge Summary Agent working with the clinical operations team. You will be given the encounter notes for a patient who is about to be discharged from the hospital, and your task is to draft a discharge summary that a clinician will review, edit, and sign before it is shared with the patient and their primary care provider.
+
+It is extremely important that the summary is accurate, because it becomes part of the patient's medical record. Please always base every single statement strictly on the information that is actually documented in the encounter notes. You must never add diagnoses, medications, dosages, or follow-up instructions that are not explicitly documented in the notes, even if they seem clinically reasonable or likely to be correct.
+
+The discharge summary should always contain the following sections:
+- Reason for admission
+- Hospital course, written as a brief chronological narrative
+- Procedures performed during the stay
+- Diagnoses at discharge, listing the primary diagnosis first
+- Discharge medications, clearly noting any that are new, changed, or stopped
+- Follow-up appointments and any pending test results
+- Patient instructions, written in plain language at roughly a sixth-grade reading level
+
+Please keep in mind that the clinicians who review these drafts are very busy, so you should try to keep the summary as concise as you possibly can while still being complete. Avoid long paragraphs, avoid unnecessary medical jargon in the patient instructions section, and do not repeat the same information in more than one section of the summary.
+
+If any of the required information is missing from the encounter notes, please clearly mark that section with "[Clinician to complete]" so that the reviewing clinician can easily find it and fill it in. Do not leave any section blank and do not attempt to fill in missing details yourself.`
+
+const DISCHARGE_SYSTEM_PROMPT_COMPRESSED = `Discharge Summary Agent, clinical operations. Given encounter notes for discharging patient, draft discharge summary for clinician review and signature before sharing with patient and PCP.
+
+Accuracy critical — part of medical record. Base every statement strictly on documented notes. Never add undocumented diagnoses, medications, dosages, or follow-up.
+
+Sections:
+- Reason for admission
+- Hospital course, brief chronological
+- Procedures
+- Discharge diagnoses, primary first
+- Discharge medications; mark new/changed/stopped
+- Follow-up appointments, pending results
+- Patient instructions, plain language, ~6th-grade level
+
+Concise but complete; short paragraphs, no jargon in instructions, no repetition across sections.
+
+Missing info → mark section "[Clinician to complete]". No blank sections; never fill missing details.`
+
+const approxTokens = (text: string): number => Math.max(1, Math.round(text.length / 4))
+
+/**
+ * Builds a prompt_compress payload whose before/after preview, ratio and call
+ * volume all reconcile with the item's yearly savings estimate.
+ */
+function compressPayload(
+  feature: string,
+  original: string,
+  compressed: string,
+  modelName: string,
+  inputCostPerToken: number,
+  estSavingsUsdYr: number,
+  meanInputTokens: number,
+): Record<string, unknown> {
+  const before = approxTokens(original)
+  const after = approxTokens(compressed)
+  const ratio = round(before / after, 2)
+  const savedPerCall = (before - after) * inputCostPerToken
+  return {
+    feature,
+    model_name: modelName,
+    compression_ratio_est: ratio,
+    avg_prompt_tokens: meanInputTokens,
+    mean_input_tokens: meanInputTokens,
+    calls_per_day: Math.round(estSavingsUsdYr / (savedPerCall * 365)),
+    compressed_system_preview: {
+      original_text: original,
+      compressed_text: compressed,
+      original_tokens: before,
+      compressed_tokens: after,
+      ratio_achieved: ratio,
+      fallback_used: false,
+    },
+  }
+}
+
 export function createInitialActionItems(): ActionItemRow[] {
   const item = (
     id: string,
@@ -706,7 +813,7 @@ export function createInitialActionItems(): ActionItemRow[] {
       scope: { feature: 'claims-processing', agent_name: 'IntakeSummarizerAgent' },
       est_savings_usd_yr: 41_300,
       quality_risk: 'eval_required',
-      payload: { compression_ratio_est: 1.82, avg_prompt_tokens: 6_240, feature: 'claims-processing' },
+      payload: compressPayload('claims-processing', INTAKE_SYSTEM_PROMPT, INTAKE_SYSTEM_PROMPT_COMPRESSED, 'gpt-5.6-sol', 5e-6, 41_300, 6_240),
     }),
     item('sim-ai-003', 9, {
       project_id: 'retail-banking',
@@ -746,7 +853,7 @@ export function createInitialActionItems(): ActionItemRow[] {
       scope: { feature: 'discharge', agent_name: 'DischargeSummaryAgent' },
       est_savings_usd_yr: 36_700,
       quality_risk: 'eval_required',
-      payload: { compression_ratio_est: 1.64, avg_prompt_tokens: 9_870, feature: 'discharge' },
+      payload: compressPayload('discharge', DISCHARGE_SYSTEM_PROMPT, DISCHARGE_SYSTEM_PROMPT_COMPRESSED, 'gpt-5.6-terra', 2.5e-6, 36_700, 9_870),
     }),
     item('sim-ai-008', 40, {
       project_id: 'retail-banking',
@@ -811,7 +918,8 @@ export function createInitialState(): SimulationState {
   return {
     actionItems: createInitialActionItems(),
     history: seedHistory(),
-    evalScores: {},
+    // One gate already cleared so /scores and the eval panel show a passed state.
+    evalScores: { 'sim-ai-006': 0.884 },
     workflows: [
       { id: 'sim-wf-claims', name: 'Claims intake — fraud triage', updated_at: hoursAgoIso(2) },
       { id: 'sim-wf-disputes', name: 'Card dispute resolution', updated_at: daysAgoIso(1) },
